@@ -98,11 +98,11 @@ func _input(event: InputEvent) -> void:
 			move_requested.emit(direction_mappings.up_right)
 		_last_up_was_right = not _last_up_was_right
 	elif event.is_action_pressed(action_mappings.down):
+		# Down goes INVERSE of up toggle (to return to original position)
 		if _last_up_was_right:
-			move_requested.emit(direction_mappings.down_right)
-		else:
 			move_requested.emit(direction_mappings.down_left)
-		_last_up_was_right = not _last_up_was_right
+		else:
+			move_requested.emit(direction_mappings.down_right)
 
 func _handle_joystick_motion(event: InputEventJoypadMotion) -> void:
 	var parent = _get_parent()
@@ -142,12 +142,11 @@ func _handle_joystick_motion(event: InputEventJoypadMotion) -> void:
 				move_requested.emit(direction_mappings.up_right)
 			_last_up_was_right = not _last_up_was_right
 		elif event.axis_value > 0:
-			# Down - zigzag
+			# Down - goes INVERSE of up toggle (to return to original)
 			if _last_up_was_right:
-				move_requested.emit(direction_mappings.down_right)
-			else:
 				move_requested.emit(direction_mappings.down_left)
-			_last_up_was_right = not _last_up_was_right
+			else:
+				move_requested.emit(direction_mappings.down_right)
 	else:
 		if event.axis_value < 0:
 			move_requested.emit(direction_mappings.left)
@@ -178,11 +177,11 @@ func _handle_joystick_button(event: InputEventJoypadButton) -> void:
 				move_requested.emit(direction_mappings.up_right)
 			_last_up_was_right = not _last_up_was_right
 		elif action == "down":
+			# Down goes INVERSE of up toggle (to return to original)
 			if _last_up_was_right:
-				move_requested.emit(direction_mappings.down_right)
-			else:
 				move_requested.emit(direction_mappings.down_left)
-			_last_up_was_right = not _last_up_was_right
+			else:
+				move_requested.emit(direction_mappings.down_right)
 		elif action == "left":
 			move_requested.emit(direction_mappings.left)
 		elif action == "right":
@@ -196,11 +195,11 @@ func _handle_vertical_direction(action: String) -> void:
 			move_requested.emit(direction_mappings.up_right)
 		_last_up_was_right = not _last_up_was_right
 	elif action == "down":
+		# Down goes INVERSE of up toggle (to return to original)
 		if _last_up_was_right:
-			move_requested.emit(direction_mappings.down_right)
-		else:
 			move_requested.emit(direction_mappings.down_left)
-		_last_up_was_right = not _last_up_was_right
+		else:
+			move_requested.emit(direction_mappings.down_right)
 
 func _get_parent() -> Variant:
 	return _test_parent if _test_parent != null else get_parent()
@@ -260,11 +259,11 @@ func _process_buffer() -> void:
 					move_requested.emit(direction_mappings.up_right)
 				_last_up_was_right = not _last_up_was_right
 			elif action == "down":
+				# Down goes INVERSE of up toggle (to return to original)
 				if _last_up_was_right:
-					move_requested.emit(direction_mappings.down_right)
-				else:
 					move_requested.emit(direction_mappings.down_left)
-				_last_up_was_right = not _last_up_was_right
+				else:
+					move_requested.emit(direction_mappings.down_right)
 			elif direction_mappings.has(action):
 				move_requested.emit(direction_mappings[action])
 	
