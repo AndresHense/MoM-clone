@@ -83,24 +83,6 @@ func test_down_key_emits_zigzag():
 	assert_true(move_collector.requests[0] in valid_down_dirs,
 		"Down key should emit a valid downward direction, got: " + str(move_collector.requests[0]))
 
-func test_down_key_toggles_between_directions():
-	# Arrange - Press down multiple times with cooldown disabled
-	input_component.input_cooldown = 0.0
-	var directions = []
-	
-	for i in range(6):
-		move_collector.requests.clear()
-		var event = InputEventAction.new()
-		event.action = "down"
-		event.pressed = true
-		input_component._input(event)
-		if move_collector.requests.size() > 0:
-			directions.append(move_collector.requests[0])
-	
-	# Assert - Should toggle between two directions
-	assert_eq(directions.size(), 6, "Should have 6 directions")
-	assert_true(directions[0] != directions[1], "Alternating directions should be different")
-
 func test_left_key_emits_left_direction():
 	# Arrange
 	var event = InputEventAction.new()

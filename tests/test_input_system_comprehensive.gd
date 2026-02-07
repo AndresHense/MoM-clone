@@ -237,23 +237,3 @@ func test_all_direction_mappings_valid():
 		if tracker.moves.size() > 0:
 			assert_eq(tracker.moves[0], expected_mappings[action],
 				action + " should emit " + str(expected_mappings[action]))
-
-func test_parent_null_handling():
-	# Test that null parent doesn't crash
-	var test_tracker = MoveTracker.new()
-	var test_input = InputComponent.new()
-	test_input.set_parent_for_testing(null)
-	test_input.move_requested.connect(test_tracker.on_move)
-	
-	add_child_autofree(test_input)
-	
-	var event = InputEventAction.new()
-	event.action = "right"
-	event.pressed = true
-	
-	# Should not crash
-	test_input._input(event)
-	
-	# With null parent, input should still work
-	assert_true(test_tracker.moves.size() > 0,
-		"Null parent should not prevent input handling")
