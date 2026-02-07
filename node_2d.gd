@@ -14,6 +14,11 @@ var castle_atlas_coords: Vector2i = Vector2i(3, 2)  # Your castle coordinate
 var castle_layer_index: int = 0  # Layer for "is_castle" bool (adjust according to TileSet)
 var owner_layer_index: int = 1   # Layer for "owner" string
 
+# Camera scroll settings
+var camera_scroll_margin: float = 150.0  # Distance from edge to trigger scroll
+var camera_target_position: Vector2 = Vector2.ZERO
+var is_camera_scrolling: bool = false
+
 func _ready() -> void:
 	# Connect signals (decoupled)
 	input_comp.move_requested.connect(movement_comp.try_move)
@@ -54,10 +59,6 @@ func _setup_camera() -> void:
 	var window_size = DisplayServer.window_get_size()
 	var viewport_size = get_viewport().get_visible_rect().size
 	
-	# Position camera at player position (centered on the current tile)
-	var player_world_pos = tilemap.map_to_local(movement_comp.player_coord)
-	camera.position = player_world_pos
-	
 	# Calculate zoom to show more map on larger windows
 	# Base window size is 1280x720
 	var base_width = 1280.0
@@ -86,7 +87,12 @@ func _setup_camera() -> void:
 	
 	camera.zoom = Vector2(zoom_factor, zoom_factor)
 	
-	print("Camera at player pos: ", player_world_pos, " player coord: ", movement_comp.player_coord, " Zoom: ", zoom_factor)
+	# Always center camera on player at startup
+	var player_world_pos = tilemap.map_to_local(movement_comp.player_coord)
+	camera.position = player_world_pos
+	camera_target_position = player_world_pos
+	
+	print("Camera at player pos: ", camera.position, " player coord: ", movement_comp.player_coord, " Zoom: ", zoom_factor)
 
 func _on_viewport_resized() -> void:
 	# Update camera when window changes size
@@ -95,9 +101,58 @@ func _on_viewport_resized() -> void:
 func _on_position_changed(coord: Vector2i) -> void:
 	border_comp.update_border(coord, tilemap)
 	
-	# Update camera position to follow player
+	# Calculate player world position
 	var player_world_pos = tilemap.map_to_local(coord)
-	camera.position = player_world_pos
+	
+	# Check if player is near screen edge and scroll camera if needed
+	_check_and_scroll_camera(player_world_pos)
+
+func _check_and_scroll_camera(player_world_pos: Vector2) -> void:
+	# Get visible area in world coordinates
+	var viewport_size = get_viewport().get_visible_rect().size
+	var visible_rect = Rect2(
+		camera.position - (viewport_size / 2.0) / camera.zoom,
+		viewport_size / camera.zoom
+	)
+	
+	# Calculate margins
+	var left_margin = visible_rect.position.x + camera_scroll_margin
+	var right_margin = visible_rect.position.x + visible_rect.size.x - camera_scroll_margin
+	var top_margin = visible_rect.position.y + camera_scroll_margin
+	var bottom_margin = visible_rect.position.y + visible_rect.size.y - camera_scroll_margin
+	
+	# Determine if player is near any edge
+	var near_left = player_world_pos.x < left_margin
+	var near_right = player_world_pos.x > right_margin
+	var near_top = player_world_pos.y < top_margin
+	var near_bottom = player_world_pos.y > bottom_margin
+	
+	# If player is near edge, scroll camera
+	if near_left or near_right or near_top or near_bottom:
+		# Calculate scroll direction
+		var scroll_offset = Vector2.ZERO
+		
+		if near_left:
+			scroll_offset.x = -1
+		elif near_right:
+			scroll_offset.x = 1
+		
+		if near_top:
+			scroll_offset.y = -1
+		elif near_bottom:
+			scroll_offset.y = 1
+		
+		# Move camera by one tile in that direction
+		var tile_size = Vector2(138, 72)  # Hex tile dimensions
+		camera_target_position = camera.position + scroll_offset * tile_size
+		is_camera_scrolling = true
+		
+		# Smoothly interpolate camera to new position
+		var tween = create_tween()
+		tween.tween_property(camera, "position", camera_target_position, 0.3)
+	else:
+		# Player is not near edge, keep camera fixed
+		is_camera_scrolling = false
 
 func _input(event: InputEvent) -> void:
 	# ... (resto)
