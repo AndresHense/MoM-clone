@@ -3,24 +3,32 @@ class_name InputComponent
 
 signal move_requested(neighbor_dir: int)
 
-# Variables to remember toggle state (for vertical direction)
-var last_up_was_right: bool = false     # true = right, false = left
+# Direct mapping for vertical movement (no toggle)
+# Up → TOP_RIGHT_SIDE (northeast)
+# Down → BOTTOM_LEFT_SIDE (southwest)
+
+# Internal storage for test injection
+var _test_parent: Variant = null
 
 func _input(event: InputEvent) -> void:
-	if get_parent().action_popup.visible: return  # Blocks movement if popup is open
+	var parent = _get_parent()
+	if parent != null and parent.action_popup.visible:
+		return  # Blocks movement if popup is open
+	
 	if event.is_action_pressed("left"):
 		move_requested.emit(TileSet.CELL_NEIGHBOR_LEFT_SIDE)
-	elif event.is_action_pressed("right"): # D / → → east/right
+	elif event.is_action_pressed("right"):
 		move_requested.emit(TileSet.CELL_NEIGHBOR_RIGHT_SIDE)
-	elif event.is_action_pressed("up"):    # W / ↑ → northeast (typical pointy-top)
-		if last_up_was_right:
-			move_requested.emit(TileSet.CELL_NEIGHBOR_TOP_LEFT_SIDE)  # or TOP_RIGHT_SIDE if your stagger prefers it
-		else:
-			move_requested.emit(TileSet.CELL_NEIGHBOR_TOP_RIGHT_SIDE)  # or TOP_RIGHT_SIDE if your stagger prefers it
-		last_up_was_right = not last_up_was_right
-	elif event.is_action_pressed("down"):  # S / ↓ → southwest
-		if last_up_was_right:
-			move_requested.emit(TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_SIDE)  # or BOTTOM_RIGHT_SIDE if your stagger prefers it
-		else:
-			move_requested.emit(TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_SIDE)  # or BOTTOM_RIGHT_SIDE if your stagger prefers it
-		last_up_was_right = not last_up_was_right
+	elif event.is_action_pressed("up"):
+		# Direct mapping: Up always goes TOP_RIGHT_SIDE
+		move_requested.emit(TileSet.CELL_NEIGHBOR_TOP_RIGHT_SIDE)
+	elif event.is_action_pressed("down"):
+		# Direct mapping: Down always goes BOTTOM_LEFT_SIDE
+		move_requested.emit(TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_SIDE)
+
+func _get_parent() -> Variant:
+	return _test_parent if _test_parent != null else get_parent()
+
+# Testing interface - allows injection of test doubles
+func set_parent_for_testing(test_parent: Variant) -> void:
+	_test_parent = test_parent
