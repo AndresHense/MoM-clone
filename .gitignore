@@ -1,0 +1,53 @@
+# Godot-specific ignores
+.import/
+export.cfg
+export_presets.cfg
+*.import
+*.translation
+*.translation.meta
+*.import.meta
+*.ctex
+*.material
+*.tres.import
+*.scn.import
+*.tscn.import
+*.shader.import
+*.gdshader.import
+*.gltf.import
+*.obj.import
+
+# Builds / exports
+bin/
+build/
+*.apk
+*.exe
+*.pck
+*.zip
+
+# Temp / editor files
+*.tmp
+*.bak
+.godot/
+.DS_Store
+Thumbs.db
+
+# Si usás C# / Mono
+.mono/
+*.csproj
+*.sln
+
+# Godot 4+ specific
+.godot/
+*.uid
+
+# Addons (managed separately)
+addons/
+
+# Assets (managed separately or via LFS)
+assets/
+
+# Local config
+.gutconfig.local.json
+
+# Android
+/android/
