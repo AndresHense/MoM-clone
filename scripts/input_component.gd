@@ -29,6 +29,36 @@ var buffer_max_size: int = 10
 var input_cooldown: float = 0.15
 var _last_input_time: float = 0.0
 
+# Gamepad support
+var gamepad_enabled: bool = true
+var gamepad_deadzone: float = 0.3
+
+# Gamepad mappings
+var joystick_mappings: Dictionary = {
+	"left_x": {
+		"negative": "left",
+		"positive": "right"
+	},
+	"left_y": {
+		"negative": "up",
+		"positive": "down"
+	}
+}
+
+var dpad_mappings: Dictionary = {
+	12: "up",   # BUTTON_DPAD_UP
+	13: "down", # BUTTON_DPAD_DOWN
+	14: "left", # BUTTON_DPAD_LEFT
+	15: "right" # BUTTON_DPAD_RIGHT
+}
+
+var button_mappings: Dictionary = {
+	0: "right", # BUTTON_A
+	2: "up",    # BUTTON_X
+	3: "left",  # BUTTON_Y
+	1: "down"   # BUTTON_B
+}
+
 # Internal storage for test injection
 var _test_parent: Variant = null
 
@@ -36,6 +66,15 @@ func _input(event: InputEvent) -> void:
 	var parent = _get_parent()
 	if parent != null and parent.action_popup.visible:
 		return  # Blocks movement if popup is open
+	
+	# Handle gamepad input
+	if gamepad_enabled:
+		if event is InputEventJoypadMotion:
+			_handle_joystick_motion(event)
+			return
+		elif event is InputEventJoypadButton:
+			_handle_joystick_button(event)
+			return
 	
 	# Check cooldown
 	var current_time = Time.get_ticks_msec() / 1000.0
@@ -50,6 +89,61 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(mapped_key):
 			move_requested.emit(direction_mappings[action_name])
 			return
+
+func _handle_joystick_motion(event: InputEventJoypadMotion) -> void:
+	var parent = _get_parent()
+	if parent != null and parent.action_popup.visible:
+		return
+	
+	var axis_name = ""
+	match event.axis:
+		0:  # AXIS_LEFT_X
+			axis_name = "left_x"
+		1:  # AXIS_LEFT_Y
+			axis_name = "left_y"
+		_:
+			return
+	
+	var mapping = joystick_mappings.get(axis_name, {})
+	if mapping.is_empty():
+		return
+	
+	var abs_value = abs(event.axis_value)
+	if abs_value < gamepad_deadzone:
+		return
+	
+	# Check cooldown
+	var current_time = Time.get_ticks_msec() / 1000.0
+	if current_time - _last_input_time < input_cooldown:
+		return
+	
+	_last_input_time = current_time
+	
+	if event.axis_value < 0:
+		var action = mapping.negative
+		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_LEFT_SIDE))
+	elif event.axis_value > 0:
+		var action = mapping.positive
+		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_RIGHT_SIDE))
+
+func _handle_joystick_button(event: InputEventJoypadButton) -> void:
+	var parent = _get_parent()
+	if parent != null and parent.action_popup.visible:
+		return
+	
+	if not event.pressed:
+		return
+	
+	# Check D-pad
+	var action = dpad_mappings.get(event.button_index, "")
+	if action != "":
+		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_LEFT_SIDE))
+		return
+	
+	# Check face buttons
+	action = button_mappings.get(event.button_index, "")
+	if action != "":
+		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_RIGHT_SIDE))
 
 func _get_parent() -> Variant:
 	return _test_parent if _test_parent != null else get_parent()
