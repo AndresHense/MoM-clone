@@ -32,7 +32,7 @@ custom_data_layer_1/type = 1
 sources/0 = SubResource("TileSetAtlasSource_0e48y")
 
 [node name="Node2D" type="Node2D" unique_id=1081763991]
-position = Vector2(140, 23)
+position = Vector2(0, -1)
 script = ExtResource("1_0e48y")
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=768059828]
@@ -41,7 +41,7 @@ tile_map_data = PackedByteArray("AAD+////AAAAAAIAAAD/////AAAAAAIAAAD//wAAAAAAAAI
 tile_set = SubResource("TileSet_epypp")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1570344569]
-position = Vector2(158, 74)
+position = Vector2(13, 3)
 limit_enabled = false
 
 [node name="InputComponent" type="Node2D" parent="." unique_id=940708624]

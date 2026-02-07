@@ -5,6 +5,8 @@ This file provides concise, actionable guidance for AI coding agents working in 
 ## Quick summary
 
 - Engine: Godot 4.6 (project targets Godot 4.6 — consult https://docs.godotengine.org/en/4.6/)
+- Godot Executable: `./godot.x86_64` (located in project root)
+- Run tests: `./godot.x86_64 --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests`
 - Testing: GUT (https://gut.readthedocs.io/en/v9.5.0/) — tests live in `/tests/`
 - Workflow: Test-Driven Development (TDD). Write tests before implementing features.
 
@@ -112,14 +114,18 @@ This file provides concise, actionable guidance for AI coding agents working in 
 ### Build and Test
 
 - No traditional build; Godot runs scenes directly.
+- Godot Executable: `./godot.x86_64` (located in project root)
 - Run all GUT tests (from project root):
 
 ```bash
 # Run all tests headless
-godot --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests
+./godot.x86_64 --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests
 
-# Run a specific test by name (replace TEST_NAME)
-godot --headless --script res://addons/gut/gut_cmdln.gd -ginclude=TEST_NAME
+# Run tests for a specific directory
+./godot.x86_64 --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests/test_directory
+
+# Note: GUT 9.6.0 doesn't support -ginclude flag for filtering by test name
+# Instead, organize tests in separate files and use -gdir to run specific directories
 ```
 
 - Use the GUT panel in the editor for interactive runs. Agents should attempt to run tests automatically when making changes.
