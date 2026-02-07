@@ -48,7 +48,8 @@ func test_up_key_emits_direct_mapping():
 		"Up key should emit a valid upward direction, got: " + str(move_collector.requests[0]))
 
 func test_up_key_is_consistent_not_toggle():
-	# Arrange - Press up multiple times
+	# Arrange - Press up multiple times with cooldown disabled
+	input_component.input_cooldown = 0.0
 	var directions = []
 	
 	for i in range(5):
@@ -81,7 +82,8 @@ func test_down_key_emits_direct_mapping():
 		"Down key should emit a valid downward direction, got: " + str(move_collector.requests[0]))
 
 func test_down_key_is_consistent_not_toggle():
-	# Arrange - Press down multiple times
+	# Arrange - Press down multiple times with cooldown disabled
+	input_component.input_cooldown = 0.0
 	var directions = []
 	
 	for i in range(5):
@@ -156,6 +158,7 @@ func test_no_toggle_state_variable_exists():
 
 func test_vertical_movement_is_deterministic():
 	# Test that the same input always produces the same output
+	input_component.input_cooldown = 0.0
 	var up_results = []
 	var down_results = []
 	

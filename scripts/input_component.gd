@@ -23,6 +23,12 @@ var direction_mappings: Dictionary = {
 	"down": TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_SIDE
 }
 
+# Input buffering
+var input_buffer: Array = []
+var buffer_max_size: int = 10
+var input_cooldown: float = 0.15
+var _last_input_time: float = 0.0
+
 # Internal storage for test injection
 var _test_parent: Variant = null
 
@@ -30,6 +36,13 @@ func _input(event: InputEvent) -> void:
 	var parent = _get_parent()
 	if parent != null and parent.action_popup.visible:
 		return  # Blocks movement if popup is open
+	
+	# Check cooldown
+	var current_time = Time.get_ticks_msec() / 1000.0
+	if current_time - _last_input_time < input_cooldown:
+		return
+	
+	_last_input_time = current_time
 	
 	# Check each action mapping
 	for action_name in action_mappings:
@@ -60,3 +73,34 @@ func reset_to_defaults() -> void:
 
 func get_mapped_action(action: String) -> String:
 	return action_mappings.get(action, "")
+
+# Input buffering interface
+func _buffer_input(action: String) -> void:
+	if input_buffer.size() >= buffer_max_size:
+		input_buffer.pop_front()
+	
+	var timestamp = Time.get_ticks_msec()
+	input_buffer.append({
+		"action": action,
+		"timestamp": timestamp
+	})
+
+func _process_buffer() -> void:
+	var parent = _get_parent()
+	if parent != null and parent.action_popup.visible:
+		input_buffer.clear()
+		return
+	
+	var current_time = Time.get_ticks_msec() / 1000.0
+	
+	for item in input_buffer:
+		var action = item.action
+		var timestamp = item.timestamp
+		
+		# Check cooldown
+		var item_time = timestamp / 1000.0
+		if current_time - item_time >= input_cooldown:
+			if direction_mappings.has(action):
+				move_requested.emit(direction_mappings[action])
+	
+	input_buffer.clear()
