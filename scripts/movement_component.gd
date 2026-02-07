@@ -5,6 +5,10 @@ class_name MovementComponent
 @export var camera: Camera2D
 @export var scroll_margin_pct: float = 0.15
 
+# Camera transition properties
+@export var camera_transition_duration: float = 0.0
+@export var camera_transition_ease: int = Tween.EASE_OUT
+
 var player_coord: Vector2i = Vector2i.ZERO
 
 signal position_changed(new_coord: Vector2i)
