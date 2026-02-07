@@ -31,7 +31,7 @@ func before_each():
 	
 	add_child_autofree(input_component)
 
-func test_up_key_emits_direct_mapping():
+func test_up_key_emits_zigzag():
 	# Arrange
 	var event = InputEventAction.new()
 	event.action = "up"
@@ -40,33 +40,35 @@ func test_up_key_emits_direct_mapping():
 	# Act
 	input_component._input(event)
 	
-	# Assert - Should emit ONE direction consistently (not toggle)
+	# Assert - Should emit ONE direction
 	assert_eq(move_collector.requests.size(), 1, "Up key should emit exactly one move request")
-	# Should be a vertical direction (TOP_LEFT or TOP_RIGHT)
+	# Should be a valid vertical direction (TOP_LEFT or TOP_RIGHT)
 	var valid_up_dirs = [TileSet.CELL_NEIGHBOR_TOP_LEFT_SIDE, TileSet.CELL_NEIGHBOR_TOP_RIGHT_SIDE]
 	assert_true(move_collector.requests[0] in valid_up_dirs, 
 		"Up key should emit a valid upward direction, got: " + str(move_collector.requests[0]))
 
-func test_up_key_is_consistent_not_toggle():
+func test_up_key_toggles_between_directions():
 	# Arrange - Press up multiple times with cooldown disabled
 	input_component.input_cooldown = 0.0
 	var directions = []
 	
-	for i in range(5):
+	for i in range(6):
 		move_collector.requests.clear()
 		var event = InputEventAction.new()
 		event.action = "up"
 		event.pressed = true
 		input_component._input(event)
-		directions.append(move_collector.requests[0] if move_collector.requests.size() > 0 else -1)
+		if move_collector.requests.size() > 0:
+			directions.append(move_collector.requests[0])
 	
-	# Assert - All should be the same direction (no toggling)
-	var first_dir = directions[0]
-	for dir in directions:
-		assert_eq(dir, first_dir, 
-			"Up key should always emit the same direction (no toggle), expected " + str(first_dir) + " but got " + str(dir))
+	# Assert - Should toggle between two directions
+	assert_eq(directions.size(), 6, "Should have 6 directions")
+	assert_ne(directions[0], directions[1], "First two presses should differ (toggle)")
+	assert_eq(directions[0], directions[2], "Should toggle back (0, 2, 4 same)")
+	assert_eq(directions[1], directions[3], "Should toggle (1, 3, 5 same)")
+	assert_true(directions[0] != directions[1], "Alternating directions should be different")
 
-func test_down_key_emits_direct_mapping():
+func test_down_key_emits_zigzag():
 	# Arrange
 	var event = InputEventAction.new()
 	event.action = "down"
@@ -81,24 +83,23 @@ func test_down_key_emits_direct_mapping():
 	assert_true(move_collector.requests[0] in valid_down_dirs,
 		"Down key should emit a valid downward direction, got: " + str(move_collector.requests[0]))
 
-func test_down_key_is_consistent_not_toggle():
+func test_down_key_toggles_between_directions():
 	# Arrange - Press down multiple times with cooldown disabled
 	input_component.input_cooldown = 0.0
 	var directions = []
 	
-	for i in range(5):
+	for i in range(6):
 		move_collector.requests.clear()
 		var event = InputEventAction.new()
 		event.action = "down"
 		event.pressed = true
 		input_component._input(event)
-		directions.append(move_collector.requests[0] if move_collector.requests.size() > 0 else -1)
+		if move_collector.requests.size() > 0:
+			directions.append(move_collector.requests[0])
 	
-	# Assert - All should be the same direction
-	var first_dir = directions[0]
-	for dir in directions:
-		assert_eq(dir, first_dir,
-			"Down key should always emit the same direction (no toggle), expected " + str(first_dir) + " but got " + str(dir))
+	# Assert - Should toggle between two directions
+	assert_eq(directions.size(), 6, "Should have 6 directions")
+	assert_true(directions[0] != directions[1], "Alternating directions should be different")
 
 func test_left_key_emits_left_direction():
 	# Arrange
@@ -151,13 +152,12 @@ func test_input_blocked_when_popup_visible():
 	assert_eq(test_collector.requests.size(), 0, "Input should be blocked when popup is visible")
 
 func test_no_toggle_state_variable_exists():
-	# After refactoring, there should be no toggle state variable
-	# Check that the old toggle variables don't exist
-	assert_false(input_component.get("last_up_was_right") != null,
-		"Should not have last_up_was_right toggle variable")
+	# Verify the zigzag toggle variable exists (it's used for vertical movement)
+	assert_true(input_component.get("_last_up_was_right") != null,
+		"InputComponent should have _last_up_was_right toggle variable for zigzag")
 
-func test_vertical_movement_is_deterministic():
-	# Test that the same input always produces the same output
+func test_vertical_movement_zigzag_pattern():
+	# Test that vertical movement creates zigzag pattern
 	input_component.input_cooldown = 0.0
 	var up_results = []
 	var down_results = []
@@ -178,12 +178,16 @@ func test_vertical_movement_is_deterministic():
 		input_component._input(down_event)
 		down_results.append(move_collector.requests[0] if move_collector.requests.size() > 0 else null)
 	
-	# All up results should be identical
+	# Up results should alternate between two directions (zigzag)
 	var first_up = up_results[0]
-	for result in up_results:
-		assert_eq(result, first_up, "All up key presses should produce identical results")
+	var second_up = up_results[1]
+	assert_ne(first_up, second_up, "Up should toggle between two directions")
+	assert_eq(up_results[0], up_results[2], "Even indices should be same")
+	assert_eq(up_results[1], up_results[3], "Odd indices should be same")
 	
-	# All down results should be identical
+	# Down results should also alternate
 	var first_down = down_results[0]
-	for result in down_results:
-		assert_eq(result, first_down, "All down key presses should produce identical results")
+	var second_down = down_results[1]
+	assert_ne(first_down, second_down, "Down should toggle between two directions")
+	assert_eq(down_results[0], down_results[2], "Even down indices should be same")
+	assert_eq(down_results[1], down_results[3], "Odd down indices should be same")

@@ -3,9 +3,10 @@ class_name InputComponent
 
 signal move_requested(neighbor_dir: int)
 
-# Direct mapping for vertical movement (no toggle)
-# Up → TOP_RIGHT_SIDE (northeast)
-# Down → BOTTOM_LEFT_SIDE (southwest)
+# Zigzag vertical movement toggle
+# Up → alternates between TOP_RIGHT and TOP_LEFT
+# Down → alternates between BOTTOM_LEFT and BOTTOM_RIGHT
+var _last_up_was_right: bool = false
 
 # Action remapping support
 var action_mappings: Dictionary = {
@@ -19,8 +20,10 @@ var action_mappings: Dictionary = {
 var direction_mappings: Dictionary = {
 	"left": TileSet.CELL_NEIGHBOR_LEFT_SIDE,
 	"right": TileSet.CELL_NEIGHBOR_RIGHT_SIDE,
-	"up": TileSet.CELL_NEIGHBOR_TOP_RIGHT_SIDE,
-	"down": TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_SIDE
+	"up_right": TileSet.CELL_NEIGHBOR_TOP_RIGHT_SIDE,
+	"up_left": TileSet.CELL_NEIGHBOR_TOP_LEFT_SIDE,
+	"down_left": TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_SIDE,
+	"down_right": TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_SIDE
 }
 
 # Input buffering
@@ -83,12 +86,23 @@ func _input(event: InputEvent) -> void:
 	
 	_last_input_time = current_time
 	
-	# Check each action mapping
-	for action_name in action_mappings:
-		var mapped_key = action_mappings[action_name]
-		if event.is_action_pressed(mapped_key):
-			move_requested.emit(direction_mappings[action_name])
-			return
+	# Check keyboard input with zigzag for vertical
+	if event.is_action_pressed(action_mappings.left):
+		move_requested.emit(direction_mappings.left)
+	elif event.is_action_pressed(action_mappings.right):
+		move_requested.emit(direction_mappings.right)
+	elif event.is_action_pressed(action_mappings.up):
+		if _last_up_was_right:
+			move_requested.emit(direction_mappings.up_left)
+		else:
+			move_requested.emit(direction_mappings.up_right)
+		_last_up_was_right = not _last_up_was_right
+	elif event.is_action_pressed(action_mappings.down):
+		if _last_up_was_right:
+			move_requested.emit(direction_mappings.down_right)
+		else:
+			move_requested.emit(direction_mappings.down_left)
+		_last_up_was_right = not _last_up_was_right
 
 func _handle_joystick_motion(event: InputEventJoypadMotion) -> void:
 	var parent = _get_parent()
@@ -119,12 +133,26 @@ func _handle_joystick_motion(event: InputEventJoypadMotion) -> void:
 	
 	_last_input_time = current_time
 	
-	if event.axis_value < 0:
-		var action = mapping.negative
-		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_LEFT_SIDE))
-	elif event.axis_value > 0:
-		var action = mapping.positive
-		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_RIGHT_SIDE))
+	if axis_name == "left_y":
+		if event.axis_value < 0:
+			# Up - zigzag
+			if _last_up_was_right:
+				move_requested.emit(direction_mappings.up_left)
+			else:
+				move_requested.emit(direction_mappings.up_right)
+			_last_up_was_right = not _last_up_was_right
+		elif event.axis_value > 0:
+			# Down - zigzag
+			if _last_up_was_right:
+				move_requested.emit(direction_mappings.down_right)
+			else:
+				move_requested.emit(direction_mappings.down_left)
+			_last_up_was_right = not _last_up_was_right
+	else:
+		if event.axis_value < 0:
+			move_requested.emit(direction_mappings.left)
+		elif event.axis_value > 0:
+			move_requested.emit(direction_mappings.right)
 
 func _handle_joystick_button(event: InputEventJoypadButton) -> void:
 	var parent = _get_parent()
@@ -137,13 +165,42 @@ func _handle_joystick_button(event: InputEventJoypadButton) -> void:
 	# Check D-pad
 	var action = dpad_mappings.get(event.button_index, "")
 	if action != "":
-		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_LEFT_SIDE))
+		_handle_vertical_direction(action)
 		return
 	
 	# Check face buttons
 	action = button_mappings.get(event.button_index, "")
 	if action != "":
-		move_requested.emit(direction_mappings.get(action, TileSet.CELL_NEIGHBOR_RIGHT_SIDE))
+		if action == "up":
+			if _last_up_was_right:
+				move_requested.emit(direction_mappings.up_left)
+			else:
+				move_requested.emit(direction_mappings.up_right)
+			_last_up_was_right = not _last_up_was_right
+		elif action == "down":
+			if _last_up_was_right:
+				move_requested.emit(direction_mappings.down_right)
+			else:
+				move_requested.emit(direction_mappings.down_left)
+			_last_up_was_right = not _last_up_was_right
+		elif action == "left":
+			move_requested.emit(direction_mappings.left)
+		elif action == "right":
+			move_requested.emit(direction_mappings.right)
+
+func _handle_vertical_direction(action: String) -> void:
+	if action == "up":
+		if _last_up_was_right:
+			move_requested.emit(direction_mappings.up_left)
+		else:
+			move_requested.emit(direction_mappings.up_right)
+		_last_up_was_right = not _last_up_was_right
+	elif action == "down":
+		if _last_up_was_right:
+			move_requested.emit(direction_mappings.down_right)
+		else:
+			move_requested.emit(direction_mappings.down_left)
+		_last_up_was_right = not _last_up_was_right
 
 func _get_parent() -> Variant:
 	return _test_parent if _test_parent != null else get_parent()
@@ -164,6 +221,7 @@ func reset_to_defaults() -> void:
 		"up": "up",
 		"down": "down"
 	}
+	_last_up_was_right = false
 
 func get_mapped_action(action: String) -> String:
 	return action_mappings.get(action, "")
@@ -194,7 +252,20 @@ func _process_buffer() -> void:
 		# Check cooldown
 		var item_time = timestamp / 1000.0
 		if current_time - item_time >= input_cooldown:
-			if direction_mappings.has(action):
+			# Apply zigzag for vertical movements
+			if action == "up":
+				if _last_up_was_right:
+					move_requested.emit(direction_mappings.up_left)
+				else:
+					move_requested.emit(direction_mappings.up_right)
+				_last_up_was_right = not _last_up_was_right
+			elif action == "down":
+				if _last_up_was_right:
+					move_requested.emit(direction_mappings.down_right)
+				else:
+					move_requested.emit(direction_mappings.down_left)
+				_last_up_was_right = not _last_up_was_right
+			elif direction_mappings.has(action):
 				move_requested.emit(direction_mappings[action])
 	
 	input_buffer.clear()
