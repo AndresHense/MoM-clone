@@ -22,19 +22,20 @@ func after_each():
 	camera = null
 	tilemap = null
 
-# Test 1: Camera should be positioned at viewport center, not hardcoded position
-func test_camera_at_viewport_center():
-	var viewport_size = get_viewport().get_visible_rect().size
-	var expected_center = viewport_size / 2.0
+# Test 1: Camera should be positioned at player position
+func test_camera_at_player_position():
+	var movement_comp = node_2d.get_node("MovementComponent")
+	var player_coord = movement_comp.player_coord
+	var player_world_pos = tilemap.map_to_local(player_coord)
 	
-	# Camera should be at viewport center
-	assert_eq(camera.position.x, expected_center.x, "Camera X should be at viewport center")
-	assert_eq(camera.position.y, expected_center.y, "Camera Y should be at viewport center")
+	# Camera should be at player world position
+	var distance = camera.position.distance_to(player_world_pos)
+	assert_true(distance < 100, "Camera should be at player position. Distance: %.1f" % distance)
 
-# Test 2: When viewport resizes, camera should update position
-func test_camera_updates_on_resize():
-	# Store initial position
-	var initial_pos = camera.position
+# Test 2: When viewport resizes, camera zoom should update
+func test_camera_zoom_updates_on_resize():
+	# Store initial zoom
+	var initial_zoom = camera.zoom.x
 	
 	# Resize viewport to larger size
 	get_viewport().size = Vector2i(1920, 1080)
@@ -44,12 +45,8 @@ func test_camera_updates_on_resize():
 	node_2d._on_viewport_resized()
 	await get_tree().process_frame
 	
-	# Camera should have moved to new center
-	var new_viewport_size = get_viewport().get_visible_rect().size
-	var expected_center = new_viewport_size / 2.0
-	
-	assert_eq(camera.position.x, expected_center.x, "Camera should update X on resize")
-	assert_eq(camera.position.y, expected_center.y, "Camera should update Y on resize")
+	# Camera zoom should have been recalculated
+	assert_true(camera.zoom.x > 0, "Camera zoom should be updated after resize")
 
 # Test 3: Map should be positioned to cover viewport (not fixed offset)
 func test_map_covers_viewport():

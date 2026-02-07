@@ -1,0 +1,62 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "build": {
+      "description": "Default agent for development work with full tool access",
+      "mode": "primary",
+      "model": "anthropic/claude-3-5-sonnet-20241022",
+      "prompt": "You are an expert in GDScript for Godot 4.6. Follow the project conventions in AGENTS.md. Use tabs for indentation, static typing where possible, and avoid boolean operators &&, ||, ! in favor of and, or, not. Always validate types with 'is' or 'as' for safe handling. Keep lines under 100 characters and use proper GDScript syntax.",
+      "tools": {
+        "edit": true,
+        "write": true,
+        "read": true,
+        "bash": true,
+        "webfetch": "allow",
+        "websearch": "allow"
+      }
+    },
+    "plan": {
+      "description": "Planning and analysis agent without making changes",
+      "mode": "primary",
+      "model": "anthropic/claude-3-5-sonnet-20241022",
+      "prompt": "You are an expert in GDScript for Godot 4.6. Analyze code and suggest changes without modifying files. Focus on syntax, structure, and best practices according to AGENTS.md. Use tabs for indentation and static typing where possible.",
+      "tools": {
+        "read": true,
+        "webfetch": "allow",
+        "websearch": "allow"
+      },
+      "permission": {
+        "edit": "ask",
+        "write": "ask",
+        "bash": "ask"
+      }
+    },
+    "gdscript-reviewer": {
+      "description": "Specialized GDScript code reviewer",
+      "mode": "subagent",
+      "model": "anthropic/claude-3-5-sonnet-20241022",
+      "prompt": "You are a GDScript code reviewer for Godot 4.6. Focus on syntax errors, indentation issues (use tabs), type safety, and adherence to project conventions in AGENTS.md. Check for proper use of static typing, signal connections, and Godot best practices.",
+      "tools": {
+        "read": true,
+        "webfetch": "allow"
+      }
+    }
+  },
+  "lsp": {
+    "gdscript": {
+      "command": ["godot-lsp-stdio-bridge"],
+      "environment": {
+        "GODOT_LSP_BRIDGE_DEBUG": "true"
+      }
+    }
+  },
+  "formatter": {
+    "gdscript-formatter": {
+      "command": ["gdformat", "$FILE"],
+      "extensions": [".gd"]
+    }
+  },
+  "tui": {
+    "diff_style": "auto"
+  }
+}

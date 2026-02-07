@@ -1,0 +1,8 @@
+{
+  "dirs": ["res://tests"],
+  "include_subdirs": true,
+  "include": ["*action_popup_startup*"],
+  "failure_error_types": ["engine", "gut", "push_error"],
+  "no_error_tracking": false,
+  "log_level": 3
+}

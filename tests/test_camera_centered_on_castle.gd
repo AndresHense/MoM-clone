@@ -45,17 +45,17 @@ func test_player_on_castle_tile():
 	assert_eq(atlas_coords, castle_atlas, 
 		"Player should be on castle tile. Coord: %s, Atlas: %s" % [str(player_coord), str(atlas_coords)])
 
-# Test: Camera follows player when moving (simulated)
-func test_camera_follows_player():
+# Test: Camera stays fixed when player moves within center area
+func test_camera_stays_fixed_in_center():
 	# Get initial position
 	var initial_pos = camera.position
 	var initial_coord = movement_comp.player_coord
 	
-	# Simulate player movement by manually triggering position change
+	# Simulate player movement within center (not near edge)
 	var new_coord = Vector2i(initial_coord.x + 1, initial_coord.y)
+	movement_comp.player_coord = new_coord
 	node_2d._on_position_changed(new_coord)
 	
-	# Camera should have moved to new position
-	var expected_new_pos = tilemap.map_to_local(new_coord)
-	assert_eq(camera.position.x, expected_new_pos.x, "Camera should follow player X movement")
-	assert_eq(camera.position.y, expected_new_pos.y, "Camera should follow player Y movement")
+	# Camera should stay fixed (player is not near edge)
+	assert_eq(camera.position.x, initial_pos.x, "Camera X should stay fixed when player in center")
+	assert_eq(camera.position.y, initial_pos.y, "Camera Y should stay fixed when player in center")
