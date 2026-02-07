@@ -5,6 +5,8 @@ class_name GameStateManager
 ## Controls state transitions and validates which transitions are allowed.
 
 signal state_changed(old_state: int, new_state: int)
+signal turn_changed(old_turn: int, new_turn: int)
+signal phase_changed(old_phase: int, new_phase: int)
 
 enum State {
 	EXPLORING,
@@ -13,13 +15,39 @@ enum State {
 	PAUSED,
 }
 
+enum TurnState {
+	PLAYER_TURN,
+	ENEMY_TURN,
+	TURN_TRANSITION,
+}
+
+enum GamePhase {
+	SETUP,
+	PLAYING,
+	ENDED,
+}
+
 var _current_state: int = State.EXPLORING
+var _current_turn: int = TurnState.PLAYER_TURN
+var _current_phase: int = GamePhase.SETUP
 
 var _valid_transitions: Dictionary = {
 	State.EXPLORING: [State.ACTION_MENU, State.DIALOGUE, State.PAUSED],
 	State.ACTION_MENU: [State.EXPLORING, State.DIALOGUE, State.PAUSED],
 	State.DIALOGUE: [State.EXPLORING, State.PAUSED],
 	State.PAUSED: [State.EXPLORING],
+}
+
+var _valid_turn_transitions: Dictionary = {
+	TurnState.PLAYER_TURN: [TurnState.TURN_TRANSITION],
+	TurnState.ENEMY_TURN: [TurnState.TURN_TRANSITION],
+	TurnState.TURN_TRANSITION: [TurnState.PLAYER_TURN, TurnState.ENEMY_TURN],
+}
+
+var _valid_phase_transitions: Dictionary = {
+	GamePhase.SETUP: [GamePhase.PLAYING],
+	GamePhase.PLAYING: [GamePhase.ENDED],
+	GamePhase.ENDED: [],
 }
 
 
@@ -29,6 +57,14 @@ func _ready() -> void:
 
 func get_current_state() -> int:
 	return _current_state
+
+
+func get_current_turn() -> int:
+	return _current_turn
+
+
+func get_current_phase() -> int:
+	return _current_phase
 
 
 func change_state(new_state: int) -> void:
@@ -66,3 +102,185 @@ func get_state_name(state: int) -> String:
 			return "PAUSED"
 		_:
 			return "UNKNOWN"
+
+
+func get_turn_name(turn: int) -> String:
+	match turn:
+		TurnState.PLAYER_TURN:
+			return "PLAYER_TURN"
+		TurnState.ENEMY_TURN:
+			return "ENEMY_TURN"
+		TurnState.TURN_TRANSITION:
+			return "TURN_TRANSITION"
+		_:
+			return "UNKNOWN"
+
+
+func get_phase_name(phase: int) -> String:
+	match phase:
+		GamePhase.SETUP:
+			return "SETUP"
+		GamePhase.PLAYING:
+			return "PLAYING"
+		GamePhase.ENDED:
+			return "ENDED"
+		_:
+			return "UNKNOWN"
+
+
+func change_turn(new_turn: int) -> void:
+	if not _can_change_turn_to(new_turn):
+		push_warning("Invalid turn transition from %s to %s" % [
+			get_turn_name(_current_turn),
+			get_turn_name(new_turn)
+		])
+		return
+	
+	var old_turn: int = _current_turn
+	_current_turn = new_turn
+	turn_changed.emit(old_turn, new_turn)
+
+
+func _can_change_turn_to(turn: int) -> bool:
+	if turn == _current_turn:
+		return true
+	
+	if not _valid_turn_transitions.has(_current_turn):
+		return false
+	
+	return turn in _valid_turn_transitions[_current_turn]
+
+
+func change_phase(new_phase: int) -> void:
+	if not _can_change_phase_to(new_phase):
+		push_warning("Invalid phase transition from %s to %s" % [
+			get_phase_name(_current_phase),
+			get_phase_name(new_phase)
+		])
+		return
+	
+	var old_phase: int = _current_phase
+	_current_phase = new_phase
+	phase_changed.emit(old_phase, new_phase)
+
+
+func _can_change_phase_to(phase: int) -> bool:
+	if phase == _current_phase:
+		return true
+	
+	if not _valid_phase_transitions.has(_current_phase):
+		return false
+	
+	return phase in _valid_phase_transitions[_current_phase]
+
+
+func start_player_turn() -> void:
+	if _current_turn == TurnState.PLAYER_TURN:
+		return
+	change_turn(TurnState.TURN_TRANSITION)
+	change_turn(TurnState.PLAYER_TURN)
+
+
+func start_enemy_turn() -> void:
+	if _current_turn == TurnState.ENEMY_TURN:
+		return
+	change_turn(TurnState.TURN_TRANSITION)
+	change_turn(TurnState.ENEMY_TURN)
+
+
+func end_turn() -> void:
+	if _current_turn == TurnState.PLAYER_TURN:
+		start_enemy_turn()
+	elif _current_turn == TurnState.ENEMY_TURN:
+		start_player_turn()
+
+
+func start_game() -> void:
+	if _current_phase != GamePhase.SETUP:
+		push_warning("Cannot start game from phase: %s" % get_phase_name(_current_phase))
+		return
+	change_phase(GamePhase.PLAYING)
+	change_turn(TurnState.PLAYER_TURN)
+
+
+func end_game() -> void:
+	if _current_phase != GamePhase.PLAYING:
+		push_warning("Cannot end game from phase: %s" % get_phase_name(_current_phase))
+		return
+	change_phase(GamePhase.ENDED)
+
+
+func save_state() -> Dictionary:
+	return {
+		"state": _current_state,
+		"turn": _current_turn,
+		"phase": _current_phase,
+		"version": 1,
+	}
+
+
+func load_state(data: Dictionary) -> bool:
+	if not _validate_state_data(data):
+		push_warning("Invalid state data format")
+		return false
+	
+	var new_state: int = data["state"]
+	var new_turn: int = data["turn"]
+	var new_phase: int = data["phase"]
+	
+	if not _is_valid_state_value(new_state):
+		push_warning("Invalid state value: %d" % new_state)
+		return false
+	
+	if not _is_valid_turn_value(new_turn):
+		push_warning("Invalid turn value: %d" % new_turn)
+		return false
+	
+	if not _is_valid_phase_value(new_phase):
+		push_warning("Invalid phase value: %d" % new_phase)
+		return false
+	
+	var old_state: int = _current_state
+	var old_turn: int = _current_turn
+	var old_phase: int = _current_phase
+	
+	_current_state = new_state
+	_current_turn = new_turn
+	_current_phase = new_phase
+	
+	if old_state != new_state:
+		state_changed.emit(old_state, new_state)
+	
+	if old_turn != new_turn:
+		turn_changed.emit(old_turn, new_turn)
+	
+	if old_phase != new_phase:
+		phase_changed.emit(old_phase, new_phase)
+	
+	return true
+
+
+func _validate_state_data(data: Dictionary) -> bool:
+	if not data is Dictionary:
+		return false
+	
+	if not data.has_all(["state", "turn", "phase"]):
+		return false
+	
+	for key in ["state", "turn", "phase"]:
+		if not data[key] is int:
+			return false
+	
+	return true
+
+
+func _is_valid_state_value(value: int) -> bool:
+	return value in [State.EXPLORING, State.ACTION_MENU, State.DIALOGUE, State.PAUSED]
+
+
+func _is_valid_turn_value(value: int) -> bool:
+	return value in [TurnState.PLAYER_TURN, TurnState.ENEMY_TURN, TurnState.TURN_TRANSITION]
+
+
+func _is_valid_phase_value(value: int) -> bool:
+	return value in [GamePhase.SETUP, GamePhase.PLAYING, GamePhase.ENDED]
