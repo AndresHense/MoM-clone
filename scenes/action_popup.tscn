@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://d3lhsntn075d4"]
+
+[ext_resource type="Script" uid="uid://uyvrjthlwe3q" path="res://scripts/action_popup_component.gd" id="1_36slg"]
+[ext_resource type="AudioStream" uid="uid://v0v2pw6ge8ke" path="res://assets/ui/blocked.mp3" id="2_fo4yl"]
+[ext_resource type="Theme" uid="uid://dhxoikm6e0atl" path="res://assets/themes/popup_theme.tres" id="2_thxjv"]
+
+[node name="ActionPopup" type="CanvasLayer" unique_id=937378147 node_paths=PackedStringArray("blocked_sound")]
+visible = false
+script = ExtResource("1_36slg")
+blocked_sound = NodePath("Background/BlockedSound")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1187149867]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thxjv")
+color = Color(1, 1, 1, 0)
+
+[node name="Panel" type="PanelContainer" parent="Background" unique_id=1271359004]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25
+anchor_top = 0.25
+anchor_right = 0.75
+anchor_bottom = 0.75
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thxjv")
+
+[node name="GridContainer" type="GridContainer" parent="Background/Panel" unique_id=1845620444]
+layout_mode = 2
+columns = 2
+
+[node name="SummonButton" type="Button" parent="Background/Panel/GridContainer" unique_id=168948891]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "SUMMON"
+
+[node name="TableButton" type="Button" parent="Background/Panel/GridContainer" unique_id=553401083]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "TABLE"
+
+[node name="MagicButton" type="Button" parent="Background/Panel/GridContainer" unique_id=1808504716]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "MAGIC"
+
+[node name="SetUpButton" type="Button" parent="Background/Panel/GridContainer" unique_id=1370366678]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "SET UP"
+
+[node name="ForceButton" type="Button" parent="Background/Panel/GridContainer" unique_id=1743299876]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "FORCE"
+
+[node name="EndButton" type="Button" parent="Background/Panel/GridContainer" unique_id=1951532256]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+text = "END"
+
+[node name="BlockedSound" type="AudioStreamPlayer" parent="Background" unique_id=561012920]
+stream = ExtResource("2_fo4yl")

@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bcg3nm4dfp53j"]
+
+[node name="SubPopup" type="CanvasLayer" unique_id=487493615]
+
+[node name="Label" type="Label" parent="." unique_id=814953939]
+offset_right = 40.0
+offset_bottom = 23.0
+text = "Popup de SUMMON en desarrollo"
