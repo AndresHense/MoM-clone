@@ -3,6 +3,7 @@
 This file provides concise, actionable guidance for AI coding agents working in this repository.
 
 ## Quick summary
+
 - Engine: Godot 4.6 (project targets Godot 4.6 — consult https://docs.godotengine.org/en/4.6/)
 - Testing: GUT (https://gut.readthedocs.io/en/v9.5.0/) — tests live in `/tests/`
 - Workflow: Test-Driven Development (TDD). Write tests before implementing features.
@@ -10,6 +11,7 @@ This file provides concise, actionable guidance for AI coding agents working in 
 ## Project Guidelines
 
 ### General GDScript Guidelines
+
 - Always generate valid GDScript for Godot 4.6, prioritizing indentation-based syntax (Python-like).
 - Use static typing where possible (e.g., `: int`, `-> void`) for clarity and runtime error prevention.
 - Avoid boolean operators `&&`, `||`, `!`; prefer `and`, `or`, `not`.
@@ -23,6 +25,7 @@ This file provides concise, actionable guidance for AI coding agents working in 
 - **Code review**: All code should pass GDScript review agent checks before finalization.
 
 ### Code Style & Indentation
+
 - Use **tabs** (not spaces) for indentation. Each block level (`if`, `for`, `func`, `class`) adds one tab.
 - Correct indentation:
   ```gdscript
@@ -57,6 +60,7 @@ This file provides concise, actionable guidance for AI coding agents working in 
 - Comments: `#` for normal (with space); `##` for docs. Use `#region` / `#endregion` without leading space.
 
 ### Syntax & Operators
+
 - Keywords: `if`, `elif`, `else`, `for`, `while`, `match`, `func`, `class`, `extends`, `signal`, `var`, `const`, `enum`.
 - Operators: Arithmetic (`+`, `-`, `*`, `/`, `%`, `**`), comparison (`==`, `!=`, `<`, `>`), logical (`and`, `or`, `not`), bitwise (`&`, `|`, `^`, `~`, `<<`, `>>`), assignment (`=`, `+=`).
 - Literals: `null`, `true`/`false`, ints (`45`, `0x8f51`), floats (`3.14`), strings (`"hi"`), arrays (`[1,2]`), dicts (`{"key": "val"}`).
@@ -65,6 +69,7 @@ This file provides concise, actionable guidance for AI coding agents working in 
 - Callable.bind(): For extra args in connections.
 
 ### Code Structure & Best Practices
+
 - Code order: `@tool`/icon/static_unload, `class_name`, `extends`, `## doc`, signals, enums, consts, static vars, `@export` vars, regular vars, `@onready` vars, `_static_init()`, static funcs, virtual overrides (`_init`, `_ready`, `_process`), custom methods, inner classes.
 - Example structure:
   ```gdscript
@@ -93,18 +98,22 @@ This file provides concise, actionable guidance for AI coding agents working in 
 - Declare signals at top-level with descriptive parameter names. See `scripts/input_component.gd`.
 
 ### Common Indentation Errors & Handling
+
 - Always check consistency: Blocks must align perfectly.
 - Do not align vertically with extra spaces.
 - For multi-line ternaries, use parentheses: `var x = ("a" if cond else "b")`
 - When generating code, verify indentation mentally: Each nesting level adds 1 tab.
 
 ### Architecture
+
 - Component-based: main logic lives under `scripts/` (Border, Movement, Input, ActionPopup). Scenes in `scenes/` compose those components.
 - Hex grid specifics: pointy-top hexes; neighbor deltas are cached for performance. See `scripts/movement_component.gd`.
 
 ### Build and Test
+
 - No traditional build; Godot runs scenes directly.
 - Run all GUT tests (from project root):
+
 ```bash
 # Run all tests headless
 godot --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests
@@ -112,25 +121,48 @@ godot --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests
 # Run a specific test by name (replace TEST_NAME)
 godot --headless --script res://addons/gut/gut_cmdln.gd -ginclude=TEST_NAME
 ```
+
 - Use the GUT panel in the editor for interactive runs. Agents should attempt to run tests automatically when making changes.
 
 ### Project Conventions (repo-specific)
+
 - TDD-first: add tests under `/tests/` for each new feature or bugfix. Tests should extend GutTest and use simple fakes/doubles for external dependencies. See `tests/test_action_popup_component.gd`.
 - Keep changes minimal and focused: prefer fixing root cause over surface patches.
 - Use `@onready` for node references and `.instantiate()` to create scenes.
 
+### Git Workflow for Features
+
+- **Feature branch creation**: When starting a new feature, create a branch with naming convention: `feature-MoM-ID-feature-description`
+  - Example: `feature-MoM-1-add-player-movement`
+  - commit Example `Mom-2-add-up-movement`
+  - commit Example `Mom-3-add-down-movement`
+  - commit Example `Mom-4-add-left-movement`
+  - commit Example `Mom-5-add-right-movement`
+  - feature Example `feature-MoM-6-add-menu-popup`
+- **Commit workflow**: For each commit within the feature:
+  1. Create a new branch from the feature branch
+  2. Make your changes and commit
+  3. Run tests to ensure they pass
+  4. Merge the commit branch back to the feature branch
+- **Feature completion**: When the feature is complete, merge the feature branch to master
+- **Testing requirement**: All commits must pass the test suite before merging
+
 ### Integration Points
+
 - No external backend services. Integration points are Godot scenes, TileSet/TileMap usage, and the included GUT addon at `addons/gut/`.
 
 ### Security & Repo Hygiene
+
 - Avoid committing large exported binaries or secrets. The repo contains `godot.x86_64` for convenience — do not modify it.
 - Be careful when editing assets under `assets/` and `themes/` — changes may affect scenes visually and in tests.
 
 ## Testing Expectations for Agents
+
 - Always add or update tests for any logic change. Aim for small, focused unit tests first, then integration-like scene tests if needed.
 - Run the test suite locally (headless) after changes and report failures with stack traces.
 
 ## Useful paths/examples
+
 - Core scripts: `scripts/border_component.gd`, `scripts/movement_component.gd`, `scripts/input_component.gd`, `scripts/action_popup_component.gd`
 - Tests: `tests/` (e.g., `tests/test_action_popup_component.gd`)
 - Scenes: `scenes/` (popup scenes and UI scenes)
