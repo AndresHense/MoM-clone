@@ -199,7 +199,7 @@ Tests: Heal costs 10 MP and targets single_ally. Meteor costs 60 MP and targets 
 
 Wire up GameStateManager with the actual kingdom rotation and time-of-day cycling.
 
-### T4.1 Implement kingdom rotation
+### T4.1 Implement kingdom rotation ✅ DONE (MoM-15)
 
 Extend GameStateManager with:
 - `current_kingdom: int` (0=Blue, 1=Red, 2=Green, 3=Yellow)

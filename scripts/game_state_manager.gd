@@ -7,6 +7,7 @@ class_name GameStateManager
 signal state_changed(old_state: int, new_state: int)
 signal turn_changed(old_turn: int, new_turn: int)
 signal phase_changed(old_phase: int, new_phase: int)
+signal kingdom_changed(old_kingdom: int, new_kingdom: int)
 
 enum State {
 	EXPLORING,
@@ -30,6 +31,10 @@ enum GamePhase {
 var _current_state: int = State.EXPLORING
 var _current_turn: int = TurnState.PLAYER_TURN
 var _current_phase: int = GamePhase.SETUP
+
+# Kingdom rotation (0=Blue, 1=Red, 2=Green, 3=Yellow)
+var _current_kingdom: int = 0
+var _turn_number: int = 1
 
 var _valid_transitions: Dictionary = {
 	State.EXPLORING: [State.ACTION_MENU, State.DIALOGUE, State.PAUSED],
@@ -67,6 +72,14 @@ func get_current_phase() -> int:
 	return _current_phase
 
 
+func get_current_kingdom() -> int:
+	return _current_kingdom
+
+
+func get_turn_number() -> int:
+	return _turn_number
+
+
 func change_state(new_state: int) -> void:
 	if not can_transition_to(new_state):
 		push_warning("Invalid state transition from %s to %s" % [
@@ -102,6 +115,36 @@ func get_state_name(state: int) -> String:
 			return "PAUSED"
 		_:
 			return "UNKNOWN"
+
+
+func get_kingdom_name(kingdom: int) -> String:
+	match kingdom:
+		0:
+			return "Blue"
+		1:
+			return "Red"
+		2:
+			return "Green"
+		3:
+			return "Yellow"
+		_:
+			return "UNKNOWN"
+
+
+## Advance to the next kingdom in rotation (Blue -> Red -> Green -> Yellow -> Blue).
+## When Yellow finishes, increments turn number and cycles back to Blue.
+func advance_kingdom() -> void:
+	var old_kingdom: int = _current_kingdom
+
+	# Advance to next kingdom
+	_current_kingdom = (_current_kingdom + 1) % 4
+
+	# If we cycled back to Blue (0), increment turn number
+	if _current_kingdom == 0:
+		_turn_number += 1
+
+	# Emit signal
+	kingdom_changed.emit(old_kingdom, _current_kingdom)
 
 
 func get_turn_name(turn: int) -> String:
