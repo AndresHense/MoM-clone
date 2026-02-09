@@ -9,8 +9,8 @@ var map_data
 
 
 func after_each() -> void:
-	if map_data:
-		map_data.free()
+	# RefCounted objects are automatically freed
+	map_data = null
 
 
 # T5.1 — Map data structure basics

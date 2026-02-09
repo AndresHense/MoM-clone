@@ -9,8 +9,8 @@ var test_map: MapData
 
 
 func after_each() -> void:
-	if test_map:
-		test_map.free()
+	# RefCounted objects are automatically freed
+	test_map = null
 
 
 # T5.2 — Test map creation

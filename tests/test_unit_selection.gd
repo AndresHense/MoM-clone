@@ -16,10 +16,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	if selector:
-		selector.free()
-	if test_map:
-		test_map.free()
+	# RefCounted objects are automatically freed
+	selector = null
+	test_map = null
 
 
 # T7.1 — Unit selector class exists

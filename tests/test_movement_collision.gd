@@ -16,10 +16,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	if movement_range:
-		movement_range.free()
-	if test_map:
-		test_map.free()
+	# RefCounted objects are automatically freed
+	movement_range = null
+	test_map = null
 
 
 # T6.2 — Enemy unit collision
