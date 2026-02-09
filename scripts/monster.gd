@@ -28,13 +28,13 @@ var status_effects: Array[Enums.StatusEffect] = []
 ## Initialize monster from static MonsterData
 func init_from_data(data: Dictionary, start_position: Vector2i, kingdom: int) -> void:
 	# Copy static data
-	monster_name = data.name
-	base_hp = data.base_hp
-	mobility = data.mobility
-	movement_type = data.movement_type
-	weapon = data.weapon
-	alignment = data.alignment
-	evolves_to = data.evolves_to
+	monster_name = data["name"]
+	base_hp = data["base_hp"]
+	mobility = data["mobility"]
+	movement_type = data["movement_type"]
+	weapon = data["weapon"]
+	alignment = data["alignment"]
+	evolves_to = data["evolves_to"]
 
 	# Initialize instance state
 	max_hp = base_hp

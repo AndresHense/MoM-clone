@@ -9,6 +9,7 @@ signal turn_changed(old_turn: int, new_turn: int)
 signal phase_changed(old_phase: int, new_phase: int)
 signal kingdom_changed(old_kingdom: int, new_kingdom: int)
 signal time_of_day_changed(old_time: int, new_time: int)
+signal kingdom_turn_started(kingdom: int)
 
 enum State {
 	EXPLORING,
@@ -188,6 +189,20 @@ func _advance_time_of_day() -> void:
 
 	# Emit signal
 	time_of_day_changed.emit(old_time, _current_time_of_day)
+
+
+## Start a new turn for the specified kingdom.
+## Resets has_acted flag on all monsters owned by this kingdom.
+## @param kingdom: Kingdom index (0=Blue, 1=Red, 2=Green, 3=Yellow)
+## @param monsters: Array of Monster instances to process
+func start_kingdom_turn(kingdom: int, monsters: Array) -> void:
+	# Reset has_acted flag for all monsters owned by this kingdom
+	for monster in monsters:
+		if monster.owner_index == kingdom:
+			monster.has_acted = false
+
+	# Emit signal
+	kingdom_turn_started.emit(kingdom)
 
 
 func get_turn_name(turn: int) -> String:
