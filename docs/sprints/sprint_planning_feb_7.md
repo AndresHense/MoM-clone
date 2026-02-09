@@ -157,7 +157,7 @@ Create `scripts/building.gd`:
 
 Tests: Create buildings, verify neutral state, verify ownership can change.
 
-### T2.7 Define force entity
+### T2.7 Define force entity ✅ DONE (MoM-15)
 
 Create `scripts/force.gd`:
 - `force_type: ForceType`
