@@ -148,7 +148,7 @@ Tests: Warlock can summon Dragon but not Barbarian. Necromancer can summon Wrait
 
 **Note**: Implementation completed in T2.4 as part of master configuration.
 
-### T2.6 Define building entity
+### T2.6 Define building entity ✅ DONE (MoM-15)
 
 Create `scripts/building.gd`:
 - `building_type: BuildingType`
