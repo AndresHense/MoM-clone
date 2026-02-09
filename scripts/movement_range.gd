@@ -17,6 +17,26 @@ func calculate_range(
 	mobility: int,
 	movement_type: TerrainData.MovementType
 ) -> Dictionary:
+	return calculate_range_with_units(map, start, mobility, movement_type, [], [])
+
+
+## Calculate the reachable hexes considering unit positions (collision).
+## Enemy units block movement completely.
+## Friendly units can be passed through but not stopped on (except buildings).
+## @param map: The MapData instance containing terrain information
+## @param start: Starting hex position
+## @param mobility: Movement points available
+## @param movement_type: TerrainData.MovementType enum value
+## @param enemy_positions: Array of Vector2i positions occupied by enemy units
+## @param friendly_positions: Array of Vector2i positions occupied by friendly units
+func calculate_range_with_units(
+	map: MapData,
+	start: Vector2i,
+	mobility: int,
+	movement_type: TerrainData.MovementType,
+	enemy_positions: Array,
+	friendly_positions: Array
+) -> Dictionary:
 	var result = {}
 
 	# Validate inputs
@@ -25,6 +45,15 @@ func calculate_range(
 
 	if not map.is_valid_hex(start):
 		return result
+
+	# Convert position arrays to Sets for fast lookup
+	var enemy_set = {}
+	for pos in enemy_positions:
+		enemy_set[pos] = true
+
+	var friendly_set = {}
+	for pos in friendly_positions:
+		friendly_set[pos] = true
 
 	# BFS queue: each entry is [position: Vector2i, remaining_mobility: int]
 	var queue = [[start, mobility]]
@@ -35,8 +64,19 @@ func calculate_range(
 		var current_pos = current[0]
 		var current_mobility = current[1]
 
-		# Add to result
-		result[current_pos] = current_mobility
+		# Determine if we can stop at this position
+		var can_stop = true
+
+		# Can't stop on friendly units (unless it's a building or starting pos)
+		if friendly_set.has(current_pos) and current_pos != start:
+			var building = map.get_building_at(current_pos)
+			if building == null:
+				# No building, can't stop on friendly unit
+				can_stop = false
+
+		# Add to result if we can stop here
+		if can_stop:
+			result[current_pos] = current_mobility
 
 		# If no mobility left, can't explore further
 		if current_mobility <= 0:
@@ -48,6 +88,10 @@ func calculate_range(
 		for neighbor_pos in neighbors:
 			# Skip if out of bounds
 			if not map.is_valid_hex(neighbor_pos):
+				continue
+
+			# Skip if enemy unit (blocks completely)
+			if enemy_set.has(neighbor_pos):
 				continue
 
 			# Get terrain at neighbor
