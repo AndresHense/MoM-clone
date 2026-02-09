@@ -154,8 +154,9 @@ func test_necromancer_available_monsters() -> void:
 	# Shared monsters (Wizard + Necromancer + Sorcerer)
 	assert_has(monsters, "Pegasus", "Necromancer should have Pegasus")
 
-	# Should NOT have Warlock exclusives
+	# Should NOT have Warlock exclusives or Warlock+Sorcerer shared
 	assert_does_not_have(monsters, "Roamer", "Necromancer should NOT have Roamer")
+	assert_does_not_have(monsters, "Troll", "Necromancer should NOT have Troll (Warlock+Sorcerer shared)")
 
 
 func test_summoner_available_monsters() -> void:

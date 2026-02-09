@@ -136,7 +136,7 @@ Include a static function that returns the default configuration for each Master
 
 Tests: Verify each master type has correct alignment, guardian force, and special magic. Verify Warlock's available monsters include Dragon, Roamer, Manticore, Troll, Rock, Phoenix, Mermaid, Serpent.
 
-### T2.5 Define master-to-monster assignment table
+### T2.5 Define master-to-monster assignment table ✅ DONE (MoM-15)
 
 Create the complete mapping of which monsters each master can summon, from `docs/data-structures.md` section 2 (Monster List by Master).
 
@@ -145,6 +145,8 @@ This includes:
 - Shared monsters (Warlock+Sorcerer, Wizard+Necromancer, etc.)
 
 Tests: Warlock can summon Dragon but not Barbarian. Necromancer can summon Wraith but not Troll. Summoner can summon Lizard Man and Gorem. Shared monsters appear in correct master lists.
+
+**Note**: Implementation completed in T2.4 as part of master configuration.
 
 ### T2.6 Define building entity
 
