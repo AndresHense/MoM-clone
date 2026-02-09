@@ -8,6 +8,7 @@ signal state_changed(old_state: int, new_state: int)
 signal turn_changed(old_turn: int, new_turn: int)
 signal phase_changed(old_phase: int, new_phase: int)
 signal kingdom_changed(old_kingdom: int, new_kingdom: int)
+signal time_of_day_changed(old_time: int, new_time: int)
 
 enum State {
 	EXPLORING,
@@ -28,6 +29,13 @@ enum GamePhase {
 	ENDED,
 }
 
+enum TimeOfDay {
+	MORNING,
+	DAYTIME,
+	EVENING,
+	NIGHT,
+}
+
 var _current_state: int = State.EXPLORING
 var _current_turn: int = TurnState.PLAYER_TURN
 var _current_phase: int = GamePhase.SETUP
@@ -35,6 +43,9 @@ var _current_phase: int = GamePhase.SETUP
 # Kingdom rotation (0=Blue, 1=Red, 2=Green, 3=Yellow)
 var _current_kingdom: int = 0
 var _turn_number: int = 1
+
+# Time of day (advances once per full turn)
+var _current_time_of_day: int = TimeOfDay.MORNING
 
 var _valid_transitions: Dictionary = {
 	State.EXPLORING: [State.ACTION_MENU, State.DIALOGUE, State.PAUSED],
@@ -78,6 +89,10 @@ func get_current_kingdom() -> int:
 
 func get_turn_number() -> int:
 	return _turn_number
+
+
+func get_current_time_of_day() -> int:
+	return _current_time_of_day
 
 
 func change_state(new_state: int) -> void:
@@ -131,20 +146,48 @@ func get_kingdom_name(kingdom: int) -> String:
 			return "UNKNOWN"
 
 
+func get_time_of_day_name(time: int) -> String:
+	match time:
+		TimeOfDay.MORNING:
+			return "MORNING"
+		TimeOfDay.DAYTIME:
+			return "DAYTIME"
+		TimeOfDay.EVENING:
+			return "EVENING"
+		TimeOfDay.NIGHT:
+			return "NIGHT"
+		_:
+			return "UNKNOWN"
+
+
 ## Advance to the next kingdom in rotation (Blue -> Red -> Green -> Yellow -> Blue).
 ## When Yellow finishes, increments turn number and cycles back to Blue.
+## Time of day advances once per full turn (after all 4 kingdoms play).
 func advance_kingdom() -> void:
 	var old_kingdom: int = _current_kingdom
 
 	# Advance to next kingdom
 	_current_kingdom = (_current_kingdom + 1) % 4
 
-	# If we cycled back to Blue (0), increment turn number
+	# If we cycled back to Blue (0), increment turn number and advance time
 	if _current_kingdom == 0:
 		_turn_number += 1
+		_advance_time_of_day()
 
 	# Emit signal
 	kingdom_changed.emit(old_kingdom, _current_kingdom)
+
+
+## Advance time of day (internal method called when turn completes).
+## Cycles: MORNING -> DAYTIME -> EVENING -> NIGHT -> MORNING
+func _advance_time_of_day() -> void:
+	var old_time: int = _current_time_of_day
+
+	# Advance to next time of day (cycles through 4 times: 0->1->2->3->0)
+	_current_time_of_day = (_current_time_of_day + 1) % 4
+
+	# Emit signal
+	time_of_day_changed.emit(old_time, _current_time_of_day)
 
 
 func get_turn_name(turn: int) -> String:

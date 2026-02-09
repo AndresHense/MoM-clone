@@ -208,7 +208,7 @@ Extend GameStateManager with:
 
 Tests: Starting kingdom is Blue (0). After 4 advances, turn number increments. Kingdom cycles correctly.
 
-### T4.2 Implement time of day
+### T4.2 Implement time of day ✅ DONE (MoM-15)
 
 Extend GameStateManager with:
 - `enum TimeOfDay { MORNING, DAYTIME, EVENING, NIGHT }`
