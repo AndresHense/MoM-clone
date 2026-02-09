@@ -171,7 +171,7 @@ func test_pegasus_stats() -> void:
 func test_evolution_chains_are_valid() -> void:
 	var all_monsters := MonsterData.get_all_monsters()
 	for monster_name in all_monsters:
-		var monster := all_monsters[monster_name]
+		var monster: Dictionary = all_monsters[monster_name]
 		if monster.evolves_to != "":
 			assert_true(
 				all_monsters.has(monster.evolves_to),
@@ -203,7 +203,7 @@ func test_no_circular_evolution() -> void:
 	var all_monsters := MonsterData.get_all_monsters()
 	for monster_name in all_monsters:
 		var visited := {}
-		var current := monster_name
+		var current: String = monster_name
 		var max_depth := 10
 
 		while current != "" and max_depth > 0:
@@ -212,7 +212,7 @@ func test_no_circular_evolution() -> void:
 				"Circular evolution detected at %s" % current
 			)
 			visited[current] = true
-			var monster := all_monsters[current]
+			var monster: Dictionary = all_monsters[current]
 			current = monster.evolves_to
 			max_depth -= 1
 
