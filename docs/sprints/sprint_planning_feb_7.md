@@ -25,15 +25,16 @@
 - **TDD**: Write failing tests first, then implement, then verify all tests pass
 - **After each commit**: Stop and ask user how to continue
 - **After feature complete**: Ask user before merging to master
-- **Next MoM number**: 13
+- **Next MoM number**: 15
 
 ---
 
-## Feature 1: Terrain System
+## Feature 1: Terrain System ✅ COMPLETED
 
 **Priority**: P1 (foundation for everything else)
 **Depends on**: Nothing
 **Reference**: `docs/game-systems.md` sections 3-4, `docs/data-structures.md` section 5
+**Completed**: MoM-14 (merged to master)
 
 The game has 13 terrain types and 12 movement types. Each combination has a movement cost (or impassable) and a defense bonus percentage. This data drives movement range calculation, pathfinding, and combat.
 
