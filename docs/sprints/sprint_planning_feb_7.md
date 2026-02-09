@@ -90,7 +90,7 @@ Create `scripts/enums.gd` (or add to existing) with:
 
 Tests: Enum values exist and are distinct.
 
-### T2.2 Define monster data resource
+### T2.2 Define monster data resource ✅ DONE (MoM-15)
 
 Create `scripts/monster_data.gd` as a Resource class with static monster definitions:
 - `name: String`
