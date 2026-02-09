@@ -171,13 +171,13 @@ Tests: Fire force has 100 HP and Fire Ball weapon. Warlock can summon Fire. Summ
 
 ---
 
-## Feature 3: Magic Spell Definitions
+## Feature 3: Magic Spell Definitions ✅ COMPLETED
 
 **Priority**: P1
 **Depends on**: Feature 2 (enums)
 **Reference**: `docs/data-structures.md` section 7, `docs/game-systems.md` section 5
 
-### T3.1 Define spell data
+### T3.1 Define spell data ✅ DONE (MoM-15)
 
 Create `scripts/spell_data.gd` with all 19 spells (9 basic + 10 special):
 - `name: String`
