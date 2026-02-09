@@ -105,7 +105,7 @@ Include a static dictionary with all ~80 monster definitions from `docs/data-str
 
 Tests: Verify a sample of monsters have correct stats. Verify all evolution chains are valid (evolves_to points to an existing monster or is empty).
 
-### T2.3 Define monster instance class
+### T2.3 Define monster instance class ✅ DONE (MoM-15)
 
 Create `scripts/monster.gd` for a live in-game monster:
 - `data: MonsterData` (reference to static definition)
