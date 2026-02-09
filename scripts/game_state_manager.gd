@@ -205,6 +205,18 @@ func start_kingdom_turn(kingdom: int, monsters: Array) -> void:
 	kingdom_turn_started.emit(kingdom)
 
 
+## End the current kingdom's turn and start the next kingdom's turn.
+## Advances to next kingdom in rotation. When Yellow finishes, starts a new turn.
+## Automatically calls start_kingdom_turn() for the new kingdom.
+## @param monsters: Array of Monster instances to reset for the new kingdom
+func end_kingdom_turn(monsters: Array) -> void:
+	# Advance to next kingdom (handles turn increment and time advancement)
+	advance_kingdom()
+
+	# Start the new kingdom's turn
+	start_kingdom_turn(_current_kingdom, monsters)
+
+
 func get_turn_name(turn: int) -> String:
 	match turn:
 		TurnState.PLAYER_TURN:
