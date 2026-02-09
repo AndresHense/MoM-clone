@@ -78,7 +78,7 @@ Tests: Land units cannot enter ocean. Flyers can enter most terrain. Fiery types
 
 Define the core game entities as GDScript resources or classes. No game logic yet, just the data model.
 
-### T2.1 Define alignment and weapon enums
+### T2.1 Define alignment and weapon enums ✅ DONE (MoM-15)
 
 Create `scripts/enums.gd` (or add to existing) with:
 - `enum Alignment { LAW, CHAOS, NEUTRAL }`
