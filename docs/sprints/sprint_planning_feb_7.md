@@ -119,7 +119,7 @@ Create `scripts/monster.gd` for a live in-game monster:
 
 Tests: Create a monster instance from data. Verify HP defaults to base_hp. Verify has_acted starts false.
 
-### T2.4 Define master data and instance
+### T2.4 Define master data and instance ✅ DONE (MoM-15)
 
 Create `scripts/master.gd`:
 - `master_type: MasterType`
