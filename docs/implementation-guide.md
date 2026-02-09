@@ -1,537 +1,156 @@
 # Technical Implementation Guide
 
-## Godot 4.6 Implementation Strategy
+## Current Project Structure
 
-### Project Structure
 ```
 hexa-2/
+├── scripts/                    # All game scripts (flat structure)
+│   ├── game_state_manager.gd   # [IMPLEMENTED] State machine, turn/phase management, persistence
+│   ├── input_component.gd      # [IMPLEMENTED] Player input handling, movement signals
+│   ├── movement_component.gd   # [IMPLEMENTED] Hex grid movement, camera scroll, neighbor caching
+│   ├── action_popup_component.gd # [IMPLEMENTED] Action menu UI (6-button grid navigation)
+│   └── border_component.gd     # [IMPLEMENTED] Hex border visual rendering
 ├── scenes/
-│   ├── main/
-│   │   ├── main_menu.tscn
-│   │   ├── game_setup.tscn
-│   │   └── game.tscn
-│   ├── ui/
-│   │   ├── command_window.tscn
-│   │   ├── battle_screen.tscn
-│   │   └── status_panel.tscn
-│   └── entities/
-│       ├── master.tscn
-│       ├── monster.tscn
-│       └── building.tscn
-├── scripts/
-│   ├── core/
-│   │   ├── game_manager.gd
-│   │   ├── turn_manager.gd
-│   │   └── state_manager.gd
-│   ├── systems/
-│   │   ├── hex_grid_system.gd
-│   │   ├── combat_system.gd
-│   │   ├── magic_system.gd
-│   │   ├── ai_system.gd
-│   │   └── save_system.gd
-│   ├── entities/
-│   │   ├── master.gd
-│   │   ├── monster.gd
-│   │   ├── force.gd
-│   │   └── building.gd
-│   ├── ui/
-│   │   ├── command_window.gd
-│   │   ├── battle_screen.gd
-│   │   └── hud_controller.gd
-│   └── data/
-│       ├── master_data.gd
-│       ├── monster_data.gd
-│       └── terrain_data.gd
-├── resources/
-│   ├── masters/
-│   ├── monsters/
-│   ├── terrain/
-│   └── magic/
-└── tests/
-    ├── test_combat_system.gd
-    ├── test_hex_grid.gd
-    └── test_turn_manager.gd
+│   ├── action_popup.tscn       # Main action menu (SUMMON, TABLE, MAGIC, SET UP, FORCE, END)
+│   ├── summon_popup.tscn       # Sub-popup placeholder
+│   ├── table_popup.tscn        # Sub-popup placeholder
+│   ├── magic_popup.tscn        # Sub-popup placeholder
+│   ├── set_up_popup.tscn       # Sub-popup placeholder
+│   ├── force_popup.tscn        # Sub-popup placeholder
+│   └── end_popup.tscn          # Sub-popup placeholder
+├── tests/                      # GUT test files
+│   ├── test_game_state_manager.gd
+│   ├── test_action_popup_component.gd
+│   ├── test_movement_*.gd      # Multiple movement test files
+│   ├── test_camera_*.gd        # Camera behavior tests
+│   ├── fake_tilemap.gd         # Test double
+│   └── ...
+├── assets/themes/              # UI themes
+├── addons/gut/                 # GUT testing framework
+├── node_2d.tscn                # Main scene
+├── project.godot               # Project config (autoloads, input mapping)
+├── doc/manual.md               # Original game manual
+└── docs/                       # Design documentation (this directory)
 ```
 
-## Core Systems Implementation
+## What's Implemented vs Planned
 
-### 1. Game Manager (Singleton)
-```gdscript
-# scripts/core/game_manager.gd
-extends Node
+### Implemented (Current State)
 
-signal game_state_changed(new_state: GameState.GameState)
-signal turn_changed(new_turn: int, current_player: int)
+| Component | File | Status |
+|-----------|------|--------|
+| GameStateManager | `scripts/game_state_manager.gd` | Autoload singleton. State/Turn/Phase enums. Transitions with validation. Save/load to JSON. Reset. |
+| InputComponent | `scripts/input_component.gd` | Keyboard + gamepad input. Emits movement signals. Zigzag movement for hex grid. |
+| MovementComponent | `scripts/movement_component.gd` | Hex grid movement. Camera scrolling. Neighbor delta caching. Test injection interfaces. |
+| ActionPopupComponent | `scripts/action_popup_component.gd` | 6-button popup (2x3 grid). Keyboard/gamepad navigation. Emits popup_opened and turn_ended signals. |
+| BorderComponent | `scripts/border_component.gd` | Hex border rendering around player position. |
 
-@onready var hex_grid_system: HexGridSystem = $HexGridSystem
-@onready var combat_system: CombatSystem = $CombatSystem
-@onready var magic_system: MagicSystem = $MagicSystem
-@onready var turn_manager: TurnManager = $TurnManager
-@onready var ai_system: AISystem = $AISystem
+### Not Yet Implemented
 
-var game_state: GameState
-var current_map: MapData
+| System | Priority | Notes |
+|--------|----------|-------|
+| **Entity System** (Master, Monster, Force) | P1 | Need data structures from `data-structures.md`. Start with Master entity. |
+| **Combat System** | P1 | Success rate, terrain defense, time-of-day modifiers. Battle screen UI. |
+| **Magic System** | P1 | 9 basic + 10 special spells. MP cost management. Once-per-turn restriction. |
+| **Summoning System** | P1 | Building adjacency check. Unit limit (towers+1). MP cost. Monster roster per master. |
+| **Force System** | P2 | Elemental summons. One-per-turn. HP doesn't recover. |
+| **Terrain System** | P1 | 13 types with movement costs and defense bonuses per movement type. |
+| **Building Ownership** | P1 | Tower capture on "OK". Color changes. Neutral on master defeat. |
+| **Time of Day** | P2 | 4 increments cycling per turn. Affects combat for Law/Chaos. |
+| **Unit Context Menus** | P1 | Move/Fight when selecting unit. OK/Fight/Return after moving. |
+| **Movement Range Display** | P1 | BFS calculation showing reachable hexes. Monotone for unreachable. |
+| **AI System** | P3 | Computer-controlled masters. Help command suggestions. |
+| **Campaign System** | P3 | 8-map progression. Monster carry-over. Recall Table. |
+| **Battle Screen UI** | P2 | Animated combat. HP bars. Success rate display. |
+| **Minimap** | P3 | Full map overview with current view indicator. |
+| **Game Configuration Screen** | P2 | Map selection, master choice, player/computer, MP config. |
 
-func start_new_game(map_config: MapConfiguration):
-    game_state = GameState.new()
-    game_state.game_mode = map_config.game_mode
-    current_map = load_map_data(map_config.map_name)
-    
-    initialize_players(map_config.player_configs)
-    initialize_map()
-    
-    game_state_changed.emit(game_state)
-    turn_manager.start_first_turn()
+## Architecture Patterns (from existing code)
 
-func initialize_players(player_configs: Array[PlayerConfig]):
-    for i in range(player_configs.size()):
-        var config = player_configs[i]
-        var master = create_master(config.master_type, config.is_player)
-        master.kingdom_color = get_kingdom_color(i)
-        game_state.players.append(master)
-        game_state.all_units.append(master)
-
-func create_master(type: Master.MasterType, is_player: bool) -> Master:
-    var master_data = load("res://resources/masters/%s.gd".format([type.to_string().to_lower()])).new()
-    var master = Master.new(master_data)
-    master.is_player_controlled = is_player
-    return master
+### Signal-Based Communication
+All components use Godot signals for decoupling:
+```
+InputComponent ---[move_requested(dir)]--> MovementComponent
+MovementComponent ---[position_changed(coord)]--> BorderComponent, Camera
+ActionPopupComponent ---[popup_opened(type)]--> GameStateManager
+ActionPopupComponent ---[turn_ended]--> GameStateManager
+GameStateManager ---[state_changed, turn_changed, phase_changed]--> Any listener
 ```
 
-### 2. Hex Grid System
-```gdscript
-# scripts/systems/hex_grid_system.gd
-extends Node
+### Test Injection
+Components expose setter methods for test doubles:
+- `set_tilemap_for_testing(fake_tilemap)`
+- `set_camera_for_testing(fake_camera)`
 
-# Hex grid helper functions using axial coordinates
-const HEX_DIRECTIONS = [
-    Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
-    Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)
-]
+This allows unit testing without loading full scenes.
 
-func get_hex_neighbors(hex: Vector2i) -> Array[Vector2i]:
-    var neighbors: Array[Vector2i] = []
-    for direction in HEX_DIRECTIONS:
-        neighbors.append(hex + direction)
-    return neighbors
+### Fake Objects Pattern
+Tests use lightweight fakes instead of Godot mocks:
+- `FakeTileMapLayer`: Simulates tilemap for movement tests
+- `FakeCamera`: Simulates camera for scroll tests
+- `FakeButton`: Simulates UI buttons for popup tests
 
-func get_hex_distance(a: Vector2i, b: Vector2i) -> int:
-    return (abs(a.x - b.x) + abs(a.x + a.y - b.x - b.y) + abs(a.y - b.y)) / 2
+## Recommended Implementation Order
 
-func get_hexes_in_range(center: Vector2i, range: int) -> Array[Vector2i]:
-    var hexes: Array[Vector2i] = []
-    for q in range(-range, range + 1):
-        for r in range(max(-range, -q - range), min(range, -q + range) + 1):
-            hexes.append(center + Vector2i(q, r))
-    return hexes
+Based on the manual and current state, recommended next steps:
 
-func convert_to_pixel(hex: Vector2i) -> Vector2:
-    var size = 32.0  # Hex size in pixels
-    var x = size * (3.0/2.0 * hex.x)
-    var y = size * (sqrt(3)/2.0 * hex.x + sqrt(3) * hex.y)
-    return Vector2(x, y)
+### Phase 1: Core Data & Terrain
+1. Define terrain data (13 types with movement costs and defense tables)
+2. Implement terrain lookup system on hex grid
+3. Tests for terrain movement costs and passability
 
-func convert_to_hex(pixel: Vector2) -> Vector2i:
-    var size = 32.0
-    var q = (2.0/3.0 * pixel.x) / size
-    var r = (-1.0/3.0 * pixel.x + sqrt(3)/3.0 * pixel.y) / size
-    return hex_round(Vector2(q, r))
+### Phase 2: Entities
+1. Master entity (properties, position, MP, monster roster)
+2. Monster entity (HP, mobility, movement type, level, weapon, has_acted)
+3. Building entity (type, position, owner, color)
+4. Force entity (type, HP, weapon)
 
-func hex_round(hex: Vector2) -> Vector2i:
-    var q = round(hex.x)
-    var r = round(hex.y)
-    var s = round(-hex.x - hex.y)
-    var q_diff = abs(q - hex.x)
-    var r_diff = abs(r - hex.y)
-    var s_diff = abs(s - (-hex.x - hex.y))
-    
-    if q_diff > r_diff and q_diff > s_diff:
-        q = -r - s
-    elif r_diff > s_diff:
-        r = -q - s
-        
-    return Vector2i(q, r)
-```
+### Phase 3: Core Gameplay Loop
+1. Unit selection and context menus (Move/Fight, OK/Fight/Return)
+2. Movement range calculation (BFS with terrain costs)
+3. Movement range display (highlight reachable, monotone unreachable)
+4. Tower occupation mechanic
 
-### 3. Turn Manager
-```gdscript
-# scripts/core/turn_manager.gd
-extends Node
+### Phase 4: Combat
+1. Combat initiation (two paths from manual)
+2. Attack range selection (S/L)
+3. Success rate calculation (terrain, time, level)
+4. Damage resolution and death
+5. Battle screen UI
 
-signal phase_changed(new_phase: String)
-signal player_turn_started(player: Master)
-signal player_turn_ended(player: Master)
+### Phase 5: Magic & Summoning
+1. MP management
+2. Basic magic spells (9 spells)
+3. Special magic (2 per master)
+4. Summoning rules (building adjacency, unit limit, MP cost)
+5. Force summoning (one per turn, no recovery)
 
-enum Phase { START, MOVEMENT, COMBAT, MAGIC, SUMMONING, END }
+### Phase 6: Turn Management Integration
+1. Wire GameStateManager to kingdom rotation (Blue->Red->Green->Yellow)
+2. Time of day cycling
+3. Start-of-turn effects (reset actions, tower healing)
+4. End turn via command window
 
-var current_phase: Phase = Phase.START
-var current_player_index: int = 0
-
-func start_first_turn():
-    current_player_index = 0
-    start_player_turn()
-
-func start_player_turn():
-    var current_player = GameManager.game_state.players[current_player_index]
-    
-    # Reset unit action flags
-    reset_unit_actions(current_player)
-    
-    # Apply tower healing
-    apply_tower_healing(current_player)
-    
-    player_turn_started.emit(current_player)
-    advance_to_movement_phase()
-
-func reset_unit_actions(master: Master):
-    for unit in GameManager.game_state.all_units:
-        if unit.master == master:
-            unit.has_acted = false
-
-func apply_tower_healing(master: Master):
-    for building in master.controlled_buildings:
-        if building.building_type == Building.BuildingType.TOWER:
-            # Find monsters in towers and heal them
-            for unit in GameManager.game_state.all_units:
-                if unit.position == building.position and unit.master == master:
-                    unit.hp = min(unit.hp + 10, unit.max_hp)
-
-func advance_to_movement_phase():
-    current_phase = Phase.MOVEMENT
-    phase_changed.emit("Movement")
-
-func end_current_phase():
-    match current_phase:
-        Phase.MOVEMENT:
-            advance_to_combat_phase()
-        Phase.COMBAT:
-            advance_to_magic_phase()
-        Phase.MAGIC:
-            advance_to_summoning_phase()
-        Phase.SUMMONING:
-            end_player_turn()
-
-func end_player_turn():
-    var current_player = GameManager.game_state.players[current_player_index]
-    player_turn_ended.emit(current_player)
-    
-    current_player_index = (current_player_index + 1) % 4
-    
-    if current_player_index == 0:
-        GameManager.game_state.advance_turn()
-    
-    start_player_turn()
-```
-
-### 4. Combat System Implementation
-```gdscript
-# scripts/systems/combat_system.gd
-extends Node
-
-signal battle_completed(result: BattleResult)
-
-func resolve_combat(attacker: Monster, defender: Monster) -> BattleResult:
-    # Get terrain at defender's position
-    var terrain = GameManager.hex_grid_system.get_terrain_at(defender.position)
-    
-    # Calculate attack success rate
-    var base_success = calculate_base_success_rate(attacker, defender)
-    var terrain_defense = terrain.get_defense_bonus_for_unit(defender.alignment, defender.movement_type)
-    var time_modifier = get_time_of_day_modifier(attacker)
-    
-    var final_success_rate = base_success - terrain_defense + time_modifier
-    final_success_rate = clamp(final_success_rate, 0, 99)
-    
-    # Determine if attack hits
-    var hit_successful = randf() * 100 <= final_success_rate
-    
-    if hit_successful:
-        var damage = calculate_damage(attacker, defender)
-        var defender_died = defender.take_damage(damage)
-        
-        var result = BattleResult.new(attacker, defender, true, damage, defender_died)
-        result.terrain_modifier = terrain_defense
-        result.time_modifier = time_modifier
-        
-        if defender_died:
-            remove_defeated_unit(defender)
-        
-        battle_completed.emit(result)
-        return result
-    else:
-        var result = BattleResult.new(attacker, defender, false, 0, false)
-        battle_completed.emit(result)
-        return result
-
-func calculate_base_success_rate(attacker: Monster, defender: Monster) -> float:
-    # Base success depends on attacker vs defender level difference
-    var level_difference = attacker.level - defender.level
-    var base_rate = 50.0 + (level_difference * 5.0)
-    return clamp(base_rate, 10.0, 90.0)
-
-func get_time_of_day_modifier(unit: Monster) -> float:
-    # Some units are stronger at certain times of day
-    var time = GameManager.game_state.time_of_day
-    
-    match unit.alignment:
-        Monster.Alignment.LAW:
-            match time:
-                GameState.TimeOfDay.DAYTIME:
-                    return 10.0
-                GameState.TimeOfDay.NIGHT:
-                    return -10.0
-        Monster.Alignment.CHAOS:
-            match time:
-                GameState.TimeOfDay.NIGHT:
-                    return 10.0
-                GameState.TimeOfDay.DAYTIME:
-                    return -10.0
-        _:
-            return 0.0  # Neutral units unaffected
-
-func remove_defeated_unit(unit: Monster):
-    GameManager.game_state.all_units.erase(unit)
-    unit.queue_free()
-```
-
-### 5. UI System Implementation
-```gdscript
-# scripts/ui/command_window.gd
-extends Control
-
-@onready var option_container: VBoxContainer = $VBoxContainer/OptionContainer
-@onready var sub_menu_container: VBoxContainer = $VBoxContainer/SubMenuContainer
-
-var current_options: Array[String] = []
-var callback: Callable
-
-func show_command_window(options: Array[String], position: Vector2, cb: Callable):
-    current_options = options
-    callback = cb
-    global_position = position
-    visible = true
-    
-    populate_options()
-
-func populate_options():
-    # Clear existing options
-    for child in option_container.get_children():
-        child.queue_free()
-    
-    # Add new options
-    for i in range(current_options.size()):
-        var button = Button.new()
-        button.text = current_options[i]
-        button.pressed.connect(_on_option_selected.bind(i))
-        option_container.add_child(button)
-
-func _on_option_selected(index: int):
-    if callback.is_valid():
-        callback.call(current_options[index])
-    visible = false
-
-func show_submenu(menu_type: String):
-    sub_menu_container.visible = true
-    
-    match menu_type:
-        "magic":
-            show_magic_menu()
-        "summon":
-            show_summon_menu()
-        "setup":
-            show_setup_menu()
-
-func show_magic_menu():
-    var current_master = get_current_master()
-    var available_spells = get_available_spells(current_master)
-    
-    for child in sub_menu_container.get_children():
-        child.queue_free()
-    
-    for spell in available_spells:
-        var button = Button.new()
-        button.text = spell.name + " (MP: " + str(spell.mp_cost) + ")"
-        button.disabled = current_master.current_mp < spell.mp_cost
-        button.pressed.connect(_on_spell_selected.bind(spell))
-        sub_menu_container.add_child(button)
-```
-
-## Component-Based Architecture
-
-### 1. Input Component
-```gdscript
-# scripts/components/input_component.gd
-extends Node
-
-signal cursor_moved(new_position: Vector2i)
-signal action_selected(action: String)
-signal cancel_action()
-
-@export var cursor_speed: float = 200.0
-var cursor_position: Vector2i = Vector2i.ZERO
-var is_active: bool = false
-
-func _ready():
-    process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-
-func _input(event):
-    if not is_active:
-        return
-    
-    if event is InputEventKey:
-        match event.keycode:
-            KEY_UP:
-                move_cursor(Vector2i(0, -1))
-            KEY_DOWN:
-                move_cursor(Vector2i(0, 1))
-            KEY_LEFT:
-                move_cursor(Vector2i(-1, 0))
-            KEY_RIGHT:
-                move_cursor(Vector2i(1, 0))
-            KEY_Z:  # A button equivalent
-                action_selected.emit("confirm")
-            KEY_X:  # B button equivalent
-                cancel_action.emit()
-
-func move_cursor(direction: Vector2i):
-    var new_position = cursor_position + direction
-    if GameManager.hex_grid_system.is_valid_hex(new_position):
-        cursor_position = new_position
-        cursor_moved.emit(new_position)
-```
-
-### 2. Movement Component
-```gdscript
-# scripts/components/movement_component.gd
-extends Node
-
-@export var unit: Monster
-var movement_range: Array[Vector2i] = []
-var selected_path: Array[Vector2i] = []
-
-func calculate_movement_range() -> Array[Vector2i]:
-    var reachable_hexes: Array[Vector2i] = []
-    var max_range = unit.mobility
-    
-    # Use BFS to find all reachable hexes
-    var queue = [{ "pos": unit.position, "cost": 0 }]
-    var visited = {unit.position: 0}
-    
-    while not queue.is_empty():
-        var current = queue.pop_front()
-        
-        for neighbor in GameManager.hex_grid_system.get_hex_neighbors(current.pos):
-            if not GameManager.hex_grid_system.is_valid_hex(neighbor):
-                continue
-            
-            var terrain = GameManager.hex_grid_system.get_terrain_at(neighbor)
-            var move_cost = terrain.get_movement_cost_for_unit(unit.movement_type)
-            
-            if move_cost < 0:  # Impassable
-                continue
-            
-            var total_cost = current.cost + move_cost
-            
-            if total_cost <= max_range:
-                if not visited.has(neighbor) or visited[neighbor] > total_cost:
-                    visited[neighbor] = total_cost
-                    reachable_hexes.append(neighbor)
-                    queue.append({ "pos": neighbor, "cost": total_cost })
-    
-    movement_range = reachable_hexes
-    return reachable_hexes
-
-func move_to_position(target: Vector2i) -> bool:
-    if target in movement_range:
-        # Calculate and execute path
-        var path = find_path(unit.position, target)
-        if not path.is_empty():
-            execute_movement(path)
-            return true
-    return false
-```
+### Phase 7: AI & Polish
+1. Computer opponent basic AI
+2. Help command
+3. Campaign progression
+4. Game configuration screen
 
 ## Testing Strategy
 
-### 1. Unit Tests with GUT
-```gdscript
-# tests/test_hex_grid_system.gd
-extends GutTest
+### Framework
+- **GUT 9.5.0** for all tests
+- Run: `./godot.x86_64 --headless --script res://addons/gut/gut_cmdln.gd -gdir=res://tests`
+- Tests extend `GutTest`, use `add_child_autofree()` for nodes
 
-var hex_grid_system: HexGridSystem
+### Patterns Used
+- **Signal watching**: `watch_signals()` + `assert_signal_emitted()`
+- **Fake objects**: Lightweight doubles for dependencies
+- **Test injection**: Setter methods for swapping dependencies
+- **before_each/after_each**: Fresh state per test
 
-func before_each():
-    hex_grid_system = HexGridSystem.new()
+### Test Naming
+`test_[component]_[should/does]_[behavior]_[condition]()`
 
-func test_get_hex_neighbors():
-    var hex = Vector2i(0, 0)
-    var neighbors = hex_grid_system.get_hex_neighbors(hex)
-    assert_eq(neighbors.size(), 6)
-    assert_true(Vector2i(1, 0) in neighbors)
-    assert_true(Vector2i(0, 1) in neighbors)
-
-func test_get_hex_distance():
-    var a = Vector2i(0, 0)
-    var b = Vector2i(1, 0)
-    var distance = hex_grid_system.get_hex_distance(a, b)
-    assert_eq(distance, 1)
-
-func test_get_hexes_in_range():
-    var center = Vector2i(0, 0)
-    var hexes = hex_grid_system.get_hexes_in_range(center, 1)
-    assert_eq(hexes.size(), 7)  # Center + 6 neighbors
-```
-
-### 2. Integration Tests
-```gdscript
-# tests/test_combat_integration.gd
-extends GutTest
-
-var combat_system: CombatSystem
-var attacker: Monster
-var defender: Monster
-
-func before_each():
-    combat_system = CombatSystem.new()
-    # Setup test monsters
-    attacker = Monster.new()
-    defender = Monster.new()
-
-func test_combat_resolution():
-    var result = combat_system.resolve_combat(attacker, defender)
-    assert_true(result is BattleResult)
-    assert_eq(result.attacker, attacker)
-    assert_eq(result.defender, defender)
-```
-
-## Performance Optimizations
-
-### 1. Hex Grid Rendering
-```gdscript
-# Only render visible hexes
-func _process(_delta):
-    var visible_hexes = get_visible_hexes()
-    for hex in visible_hexes:
-        if not hex_rendered(hex):
-            render_hex(hex)
-    
-    # Clean up off-screen hexes
-    cleanup_offscreen_hexes()
-```
-
-### 2. Object Pooling
-```gdscript
-# Pool monsters for frequent creation/destruction
-var monster_pool: Array[Monster] = []
-
-func get_monster_from_pool() -> Monster:
-    if monster_pool.is_empty():
-        return Monster.new()
-    return monster_pool.pop_back()
-
-func return_monster_to_pool(monster: Monster):
-    monster.reset()
-    monster_pool.append(monster)
-```
-
-This implementation guide provides the foundational structure for implementing Master of Monsters in Godot 4.6, following the game's mechanics described in the manual while maintaining clean, modular architecture suitable for team development.
+Example: `test_movement_should_prevent_invalid_tile_access()`

@@ -1,159 +1,153 @@
 # Master of Monsters - Game Architecture
 
 ## Overview
-Master of Monsters is a turn-based strategy game with hexagonal grid maps. Players control Masters who summon monsters to conquer towers and defeat enemy masters.
+Master of Monsters is a turn-based strategy game on hexagonal grid maps. Players control Masters (magicians) who summon monsters, capture towers, and defeat enemy masters. The game features 5 unique masters, ~80 monsters, 13 terrain types, and a magic system.
 
-## Core Architecture
+## Core Game Loop
 
-### Game Loop Structure
 ```
-Game Initialization → Configuration Phase → Turn Loop → End Game
-                    ↳ Map Selection        ↳ Player Phase (Blue)
-                    ↳ Master Selection      ↳ Player Phase (Red)
-                    ↳ Kingdom Setup         ↳ Player Phase (Green)
-                                           ↳ Player Phase (Yellow)
-                                           ↳ New Turn
+Game Start
+  -> Configuration (map, masters, player/computer, magic power)
+  -> Turn Loop
+       -> Blue Phase (player or computer)
+       -> Red Phase
+       -> Green Phase
+       -> Yellow Phase
+       -> Time of Day advances
+       -> New Turn
+  -> Game Over (conquest / master defeated / time expired)
 ```
 
-### Main Game States
-- **GAME_STATE_MENU**: Main menu and game configuration
-- **GAME_STATE_MAP_SETUP**: Map selection and kingdom configuration
-- **GAME_STATE_PLAYING**: Active gameplay
-- **GAME_STATE_BATTLE**: Combat resolution
-- **GAME_STATE_GAME_OVER**: Victory/defeat conditions
+### Within Each Player Phase (Free-Form)
+```
+Turn Start
+  -> Reset unit action flags ("E" marks removed)
+  -> Apply tower healing to stationed monsters
+  -> Player freely performs actions in any order:
+       - Select unit -> Move / Fight (context menu)
+       - Command Window (A button):
+           SUMMON, CALL, MAGIC, FORCE, TABLE, HELP, SET UP
+       - Units get "E" mark after acting
+  -> Player selects END
+  -> Next kingdom's phase begins
+```
 
-### Turn Management System
-- Sequential turn order: Blue → Red → Green → Yellow
-- Each player turn consists of multiple phases:
-  - Movement Phase
-  - Combat Phase  
-  - Magic Phase
-  - Summoning Phase
-  - End Turn
+**Key**: There are NO sequential sub-phases within a turn. Players choose actions freely.
 
-## Core Components
+## Main Game States
+
+| State | Description |
+|-------|-------------|
+| **CONFIGURATION** | Map selection, master selection, player/computer assignment, magic power setup |
+| **MAP_VIEW** | Main gameplay - hex map with cursor navigation, unit selection, movement |
+| **COMMAND_WINDOW** | Command menu open (SUMMON, CALL, MAGIC, FORCE, TABLE, HELP, SET UP) |
+| **UNIT_CONTEXT_MENU** | Unit selected - showing Move/Fight or OK/Fight/Return options |
+| **MOVEMENT_SELECT** | Showing movement range, player choosing target hex |
+| **BATTLE** | Combat resolution screen with animated fight, HP bars, success rate |
+| **GAME_OVER** | Victory, defeat, or tie screen |
+
+## Core Systems
 
 ### 1. Map System
-- **HexGrid**: Hexagonal tile-based map system
-- **Terrain Types**: 13 different terrain types affecting movement and defense
-- **Building System**: Castles, Fortresses, Towers with ownership mechanics
-- **Coordinate System**: Hex-based positioning (K=25 format shown in manual)
+- **Hex Grid**: Pointy-top hexagonal tiles, 13 terrain types
+- **Buildings**: Castles (1 per kingdom), Fortresses (adjacent to castle), Towers (capturable)
+- **Coordinate System**: Hex-based positioning (original displays as K=value)
+- **Minimap**: Full map overview in corner, shows current view area
 
 ### 2. Entity Management
-- **Masters**: 5 unique player-controlled characters (Warlock, Sorcerer, Wizard, Necromancer, Summoner)
-- **Monsters**: ~80 different units with unique stats and abilities
-- **Forces**: 4 elemental summonable forces (Fire, Water, Air, Earth)
-- **Units**: Base class for all moveable entities
+- **Masters**: 5 unique magicians (Warlock, Sorcerer, Wizard, Necromancer, Summoner)
+  - Can only move between own castle/fortress/towers
+  - Each has unique monster roster, special magic, and guardian force
+  - Three alignments: Law (Warlock, Sorcerer), Chaos (Wizard, Necromancer), Neutral (Summoner)
+- **Monsters**: ~80 different units grouped by movement type and alignment
+  - 12 movement types determining terrain traversal
+  - Level/experience progression system
+  - Weapons with short/long range options
+- **Forces**: 4 elemental summons (Fire, Water, Air, Earth)
+  - Temporary combatants, 100 HP, no leveling
+  - One per master, assigned by master type
 
 ### 3. Combat System
-- **Turn-based Combat**: Initiative-based resolution
-- **Terrain Modifiers**: Defense ratings based on terrain type
-- **Time of Day Effects**: Morning/Daytime/Evening/Night impact combat effectiveness
-- **Attack Types**: Short range (S) and Long range (L)
+- **Two initiation paths**: Adjacent-at-start or move-then-fight
+- **Range selection**: Short (S) or Long (L) before each battle
+- **Success rate**: Affected by terrain defense, time of day, and level difference
+- **Battle screen**: Shows attacker/defender, HP bars, success rate, animated combat
+- **Return mechanic**: After moving, player can undo move before confirming
 
 ### 4. Magic System
-- **Basic Magic**: Available to all masters (Heal, Sleep, Warp, etc.)
-- **Special Magic**: Master-specific spells
-- **MP System**: Magic Points resource management
-- **Once-per-turn restriction**: Each magic spell limited to once per turn
+- **Basic magic**: 9 spells available to all masters (Heal, Sleep, Warp, Meteor, etc.)
+- **Special magic**: 2 spells per master (10 unique spells total)
+- **Restriction**: One spell per turn, costs MP, cannot target masters
+- **Area spells**: Meteor and Stream can hit allies too
 
 ### 5. Resource Management
-- **Magic Points (MP)**: Used for summoning and casting spells
-- **Tower Count**: Limits maximum number of summonable monsters
-- **Monster Units**: Limited by tower count + 1
+- **MP (Magic Points)**: Shared pool for summoning, magic, and forces
+- **Unit limit**: Controlled towers + 1
+- **Tower control**: Key strategic resource
+
+### 6. Command Window
+Central menu system with 7+1 commands:
+- **SUMMON**: Summon monsters at adjacent buildings
+- **CALL**: Recall Table for campaign progression (map 2+)
+- **MAGIC**: Cast spells
+- **FORCE**: Summon elemental force for combat
+- **TABLE**: View game statistics (informational only)
+- **HELP**: AI movement suggestions
+- **SET UP**: Save, Player control, Speed, Music settings
+- **END**: Finish turn
+
+## Screen Layout (from manual)
+
+### Map Screen
+1. **View map**: Close-up of hex grid with units and terrain
+2. **Full map (minimap)**: Overview showing current view area
+3. **Kingdom indicator**: Color of current active kingdom
+4. **Turn info**: Current master, turn number, cursor coordinates
+5. **Time of day**: Morning / Daytime / Evening / Night
+6. **Unit info**: Monster under cursor with experience level
+7. **Kingdom status bar**: Per-kingdom stats: MP | T (towers) | M (monsters)
+
+### Battle Screen
+1. Monster name and side (attack/defense)
+2. Kingdom color
+3. Attack success rate percentage
+4. Experience level
+5. HP bar (current/max)
+6. Animated combat scene
 
 ## Data Architecture
 
-### Core Data Structures
+### Core Entities
+- **Master**: name, type, alignment, MP, position, controlled buildings, monster roster, special magic, guardian force
+- **Monster**: name, HP, mobility, movement type, weapon, alignment, level, experience, position, has_acted flag, status effects
+- **Force**: type (Fire/Water/Air/Earth), HP (fixed 100), weapon, associated master
+- **Building**: type (Castle/Fortress/Tower), position, owner, kingdom color
+- **Terrain**: type (13 kinds), movement costs per movement type, defense bonuses, passability
 
-#### Master Data
-```gdscript
-class Master:
-    name: String
-    type: MasterType  # Law, Chaos, Neutral
-    alignment: String
-    guardian_force: ForceType
-    available_monsters: Array[MonsterType]
-    special_magic: Array[MagicType]
-    current_mp: int
-    max_mp: int
-```
+### Game State
+- Current turn number
+- Current player index (0-3 for Blue/Red/Green/Yellow)
+- Time of day (4 states, cycles per turn)
+- Game mode (Campaign or Map)
+- All players, units, buildings
+- Map data
 
-#### Monster Data
-```gdscript
-class Monster:
-    name: String
-    hp: int
-    max_hp: int
-    mobility: int
-    movement_range: MovementRange
-    weapon: WeaponType
-    alignment: Alignment  # Law, Chaos, Neutral
-    master_restriction: Array[MasterType]
-    level: int
-    experience: int
-    position: Vector2i  # Hex coordinates
-    has_acted: bool
-```
+## Technical Considerations
 
-#### Terrain Data
-```gdscript
-class TerrainType:
-    name: String
-    movement_cost: Dictionary  # Per movement type
-    defense_bonus: Dictionary  # Per monster type
-    passable: Dictionary        # Per movement type
-```
+### Hex Grid
+- Neighbor caching for performance (already implemented in project)
+- BFS-based movement range calculation with terrain costs
+- Pathfinding adapted for hex grids
 
-## System Architecture
+### Performance
+- Only render visible portion of map
+- Object pooling for frequent entity creation
+- Efficient delta caching for hex neighbors
 
-### 1. Input System
-- **Command Menu System**: Context-sensitive action menus
-- **Cursor Management**: Hex-based cursor navigation
-- **Button Mapping**: A (Command), C (Confirm/Action), D (Direction)
-
-### 2. UI System
-- **Map View**: Primary game view with close-up action
-- **Mini-map**: Full map overview
-- **Status Indicators**: Turn info, kingdom stats, monster info
-- **Battle Screen**: Combat visualization
-- **Command Windows**: Action menus and sub-menus
-
-### 3. State Management
-- **Game State Machine**: Manages major game states
-- **Turn Manager**: Controls turn order and phase transitions
-- **Entity State Manager**: Tracks individual entity states
-
-### 4. AI System
-- **Computer Opponents**: AI-controlled masters
-- **Help System**: AI-assisted move suggestions
-- **Pathfinding**: Hex-based movement calculation
-
-### 5. Save System
-- **Game State Serialization**: Save/load game progress
-- **Campaign Progression**: Track monster advancement across maps
-
-## Performance Considerations
-
-### Hex Grid Optimization
-- **Neighbor Caching**: Pre-computed hex neighbors
-- **Pathfinding Optimization**: A* algorithm adapted for hex grids
-- **Visibility Culling**: Only render visible portions of map
-
-### Entity Management
-- **Object Pooling**: Reuse monster objects
-- **Efficient Updates**: Only update active entities
-- **Batch Operations**: Group similar operations
-
-## Technical Requirements
-
-### Godot 4.6 Implementation
-- **Scene Structure**: Component-based architecture
-- **Script Organization**: Separate systems for different concerns
-- **Resource Management**: Efficient use of Godot's resource system
-- **Signal System**: Event-driven communication between systems
-
-### Testing Strategy
-- **Unit Tests**: Individual component testing
-- **Integration Tests**: System interaction testing
-- **Gameplay Tests**: End-to-end game flow testing
+### Signal-Based Architecture
+The existing project uses signal-based decoupling between components:
+- InputComponent emits move/action requests
+- MovementComponent processes moves and emits position changes
+- ActionPopupComponent handles command window UI
+- GameStateManager tracks game/turn/phase state
+- BorderComponent renders visual feedback
